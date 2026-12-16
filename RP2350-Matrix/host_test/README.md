@@ -24,8 +24,8 @@ run.  The drawings that come out are then inspected:
 | Area | Checked |
 |---|---|
 | Colours | Channel clamping, and that the hue wheel gives red, green and blue in the right places |
-| Orientation | Upright, flat face up, and a quarter turn in each direction give the expected gravity direction, roll and pitch |
-| Horizon | Stays level with the world: sky above and ground below when upright, and sky left and ground right after a quarter turn clockwise |
+| Orientation | Upright, flat face up, and a quarter turn in each direction give the expected gravity direction, roll and pitch; and which way the panel faces decides the face-down state |
+| Horizon | Stays level with the world: sky above and ground below when upright, and sky left and ground right after a quarter turn clockwise; laid flat it falls back to all sky or all ground depending on which way the LEDs face |
 | Level | Reads level when flat, and does not when flat but leaning |
 | Ball | Settles at the low edge, upright and turned |
 | Sand | Empties the high edge and piles at the low one, and follows when the board is turned |

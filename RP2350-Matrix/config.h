@@ -49,8 +49,11 @@
 #define MATRIX_DEFAULT_BRIGHTNESS (0.25f)
 
 // Brightness used while the board is turned face down, so that parking it on
-// the desk does not leave 64 LEDs glaring at the table.
-#define MATRIX_FACE_DOWN_BRIGHTNESS (0.03f)
+// the desk does not leave 64 LEDs glaring at the table.  This is a fraction of
+// full output applied after the gamma curve, so at 0.01 a pixel at full value
+// comes out at two or three counts.  Set it to 0 to turn the matrix off
+// altogether while the board is face down.
+#define MATRIX_FACE_DOWN_BRIGHTNESS (0.01f)
 
 // Ceiling for the brightness adjustment, so the displays cannot be turned up
 // into something the supply cannot deliver.
@@ -83,8 +86,11 @@
 //
 // On this board the sensor is mounted square to the panel.  With the USB
 // socket at the top and the LEDs facing you, the sensor's +x runs to the
-// right, its +y runs up the panel, which is against screen y, and its +z comes
-// out of the face.  Hence: x the same way, y opposite, z the same way.
+// right and its +y runs up the panel, which is against screen y.  Its +z runs
+// into the panel rather than out of the LED face, which is against screen z:
+// that one was corrected against a real board, where the LEDs facing the
+// ceiling read a full g the other way round from the first guess.
+// Hence: x the same way, y and z opposite.
 //
 // The start up banner prints gravity in screen axes, which is the quickest way
 // to check this.  Laid flat with the LEDs up it should read about
@@ -95,7 +101,7 @@
 #define MATRIX_SCREEN_Y_AXIS (1)
 #define MATRIX_SCREEN_Y_SIGN (-1)
 #define MATRIX_SCREEN_Z_AXIS (2)
-#define MATRIX_SCREEN_Z_SIGN (1)
+#define MATRIX_SCREEN_Z_SIGN (-1)
 
 // Sensitivities, from the settings the driver programs into the QMI8658:
 // plus or minus 4g and 512 degrees per second.  If Sensors/QMI8658.cpp is

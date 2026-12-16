@@ -61,10 +61,16 @@ static int brightness(uint32_t c)
 }
 
 /// @brief Puts the board in a pose and lets the filter settle.
-/// The counts are what the sensor reads at rest: positive on whichever axis
-/// points up, so a board held flat with the LEDs up reads a full g on its z
-/// axis.  A quarter turn clockwise, which swings the panel's left edge up,
-/// ends with the sensor's x axis pointing at the floor, and so reading -g.
+///
+/// The counts are what the sensor reads at rest: a full g on whichever of its
+/// own axes points up.  The sensor is mounted square to the panel, but its z
+/// runs into the panel rather than out of the LED face, so the z counts go the
+/// opposite way from the panel normal.
+///
+/// Use the named poses below rather than writing counts by hand.  They are
+/// worked out against MATRIX_SCREEN_*_SIGN in config.h and keep that mapping
+/// in one place, rather than repeating it at every call site where correcting
+/// it later would be easy to get only half done.
 static void settle(Orientation &orientation, int16_t ax, int16_t ay, int16_t az)
 {
     QMI8658::rawAccel[0] = ax;
@@ -79,6 +85,27 @@ static void settle(Orientation &orientation, int16_t ax, int16_t ay, int16_t az)
         orientation.update(16);
     }
 }
+
+static const int16_t ONE_G = 8192;
+
+/// Held upright with the USB socket at the top, so the sensor's y points up.
+static void settleUpright(Orientation &o) { settle(o, 0, ONE_G, 0); }
+
+/// Flat with the LEDs facing the ceiling, so the sensor's z points down.
+static void settleLedsUp(Orientation &o) { settle(o, 0, 0, -ONE_G); }
+
+/// Flat with the LEDs facing the floor, so the sensor's z points up.
+static void settleLedsDown(Orientation &o) { settle(o, 0, 0, ONE_G); }
+
+/// A quarter turn clockwise, which swings the panel's left edge up, so the
+/// sensor's x points down at the floor.
+static void settleTurnedClockwise(Orientation &o) { settle(o, -ONE_G, 0, 0); }
+
+/// A quarter turn anticlockwise, so the sensor's x points up.
+static void settleTurnedAnticlockwise(Orientation &o) { settle(o, ONE_G, 0, 0); }
+
+/// Flat with the LEDs up but leaning sideways, so it is well off level.
+static void settleFlatLeaning(Orientation &o) { settle(o, -3277, 819, -7422); }
 
 static int meanRow(const Matrix &m, int y)
 {
@@ -161,7 +188,7 @@ int main()
     check(o.begin(), "the IMU is detected from its identity register");
 
     // Upright, USB socket at the top: gravity runs down the panel.
-    settle(o, 0, 8192, 0);
+    settleUpright(o);
     check(near(o.screenX(), 0.0f, 0.02f) && near(o.screenY(), 1.0f, 0.02f)
               && near(o.screenZ(), 0.0f, 0.02f),
           "upright: gravity runs down the panel");
@@ -169,16 +196,25 @@ int main()
     check(near(o.pitch(), 0.0f, 0.02f), "upright: pitch is zero");
 
     // Flat with the LEDs facing the ceiling.
-    settle(o, 0, 0, 8192);
+    settleLedsUp(o);
     check(near(o.screenZ(), -1.0f, 0.02f), "flat LEDs up: gravity points into the panel");
     check(near(o.pitch(), 1.5708f, 0.02f), "flat LEDs up: pitch is a right angle");
 
-    settle(o, -8192, 0, 0);
+    // Which way the panel faces is what decides whether the matrix dims
+    // itself.  Leaning back with the LEDs towards the ceiling is not face
+    // down; lying with the LEDs on the desk is.
+    check(!o.faceDown(), "flat LEDs up: not face down");
+    settleLedsDown(o);
+    check(o.faceDown(), "flat LEDs down: face down");
+    settleUpright(o);
+    check(!o.faceDown(), "held upright: not face down");
+
+    settleTurnedClockwise(o);
     check(near(o.roll(), 1.5708f, 0.02f), "quarter turn clockwise: roll is +90 degrees");
     check(near(o.screenX(), 1.0f, 0.02f),
           "quarter turn clockwise: gravity runs to the panel's right");
 
-    settle(o, 8192, 0, 0);
+    settleTurnedAnticlockwise(o);
     check(near(o.roll(), -1.5708f, 0.02f), "quarter turn anticlockwise: roll is -90 degrees");
 
     // ---------------------------------------------------------------- horizon
@@ -186,27 +222,37 @@ int main()
     Matrix m;
     HorizonDisplay horizon;
 
-    settle(o, 0, 8192, 0);                      // upright
+    settleUpright(o);                      // upright
     horizon.update(m, o, 20);
     check(m.getPixel(0, 0) == MATRIX_SKY_COLOUR, "upright: the top is sky");
     check(m.getPixel(0, 7) == MATRIX_GROUND_COLOUR, "upright: the bottom is ground");
     check(m.getPixel(0, 0) == m.getPixel(7, 0), "upright: the top row is level");
 
-    settle(o, -8192, 0, 0);                     // quarter turn clockwise
+    settleTurnedClockwise(o);                     // quarter turn clockwise
     horizon.update(m, o, 20);
     check(m.getPixel(0, 3) == MATRIX_SKY_COLOUR, "turned clockwise: the left is sky");
     check(m.getPixel(7, 3) == MATRIX_GROUND_COLOUR, "turned clockwise: the right is ground");
+
+    // Laid flat there is no horizon to draw, so the panel falls back to all
+    // sky or all ground depending on which way the LEDs are facing.
+    settleLedsUp(o);
+    horizon.update(m, o, 20);
+    check(m.getPixel(3, 3) == MATRIX_SKY_COLOUR, "flat LEDs up: the panel is all sky");
+
+    settleLedsDown(o);
+    horizon.update(m, o, 20);
+    check(m.getPixel(3, 3) == MATRIX_GROUND_COLOUR, "flat LEDs down: the panel is all ground");
 
     // ------------------------------------------------------------------ level
     printf("level\n");
     LevelDisplay level;
 
-    settle(o, 0, 0, 8192);                      // flat and level
+    settleLedsUp(o);                      // flat and level
     level.update(m, o, 20);
     check(m.getPixel(0, 0) == MATRIX_LEVEL_OK, "flat and level: the frame reads level");
 
     // Flat, LEDs up, but leaning sideways, so nowhere near level.
-    settle(o, -3277, -819, 7463);
+    settleFlatLeaning(o);
     level.update(m, o, 20);
     check(m.getPixel(0, 0) == MATRIX_LEVEL_FRAME,
           "flat but leaning: the frame does not read level");
@@ -215,7 +261,7 @@ int main()
     printf("ball\n");
     BallDisplay ball;
 
-    settle(o, 0, 8192, 0);                      // downhill is the bottom edge
+    settleUpright(o);                      // downhill is the bottom edge
     ball.start(m, o);
     for (int i = 0; i < 400; ++i)
     {
@@ -223,7 +269,7 @@ int main()
     }
     check(meanRow(m, 7) > meanRow(m, 0), "upright: the ball settles at the bottom");
 
-    settle(o, -8192, 0, 0);                     // downhill is the right edge
+    settleTurnedClockwise(o);                     // downhill is the right edge
     ball.start(m, o);
     for (int i = 0; i < 400; ++i)
     {
@@ -235,7 +281,7 @@ int main()
     printf("sand\n");
     SandDisplay sand;
 
-    settle(o, 0, 8192, 0);                      // downhill is the bottom edge
+    settleUpright(o);                      // downhill is the bottom edge
     sand.start(m, o);
     for (int i = 0; i < 400; ++i)
     {
@@ -244,7 +290,7 @@ int main()
     check(countRow(m, 0) == 0, "upright: the top row empties");
     check(countRow(m, 7) > 0, "upright: the sand piles at the bottom");
 
-    settle(o, -8192, 0, 0);                     // downhill is the right edge
+    settleTurnedClockwise(o);                     // downhill is the right edge
     for (int i = 0; i < 600; ++i)
     {
         sand.update(m, o, 20);
@@ -256,7 +302,7 @@ int main()
     printf("fire\n");
     FireDisplay fire;
 
-    settle(o, 0, 8192, 0);
+    settleUpright(o);
     fire.start(m, o);
     for (int i = 0; i < 150; ++i)
     {
@@ -303,7 +349,7 @@ int main()
               "the embers at the ground are the red end and the flames above are yellower");
     }
 
-    settle(o, -8192, 0, 0);
+    settleTurnedClockwise(o);
     fire.start(m, o);
     for (int i = 0; i < 150; ++i)
     {
@@ -319,12 +365,12 @@ int main()
     // The spoke marks which way is up, so it sits opposite the low edge.
     // Comparing against the pixel diametrically opposite takes out the effect
     // of the brightness ramp with radius, which is the same for both.
-    settle(o, 0, 8192, 0);
+    settleUpright(o);
     dial.update(m, o, 20);
     check(brightness(m.getPixel(3, 0)) > brightness(m.getPixel(4, 7)) + 20,
           "upright: the spoke points at the top of the panel");
 
-    settle(o, -8192, 0, 0);
+    settleTurnedClockwise(o);
     dial.update(m, o, 20);
     check(brightness(m.getPixel(0, 3)) > brightness(m.getPixel(7, 4)) + 20,
           "turned clockwise: the spoke points at the panel's left");
@@ -334,7 +380,7 @@ int main()
     LifeDisplay lifeA;
     LifeDisplay lifeB;
 
-    settle(o, 0, 8192, 0);                      // roll 0
+    settleUpright(o);                      // roll 0
     srand(7);
     lifeA.start(m, o);
     for (int i = 0; i < 40; ++i)
@@ -344,7 +390,7 @@ int main()
     uint32_t pictureA[PIXEL_COUNT];
     flatten(m, pictureA);
 
-    settle(o, -8192, 0, 0);                     // roll +90 degrees
+    settleTurnedClockwise(o);                     // roll +90 degrees
     srand(7);
     lifeB.start(m, o);
     for (int i = 0; i < 40; ++i)
@@ -380,12 +426,12 @@ int main()
     printf("plasma\n");
     PlasmaDisplay plasma;
 
-    settle(o, 0, 8192, 0);
+    settleUpright(o);
     plasma.update(m, o, 20);
     uint32_t plasmaUpright[PIXEL_COUNT];
     flatten(m, plasmaUpright);
 
-    settle(o, -8192, 0, 0);
+    settleTurnedClockwise(o);
     plasma.update(m, o, 20);
     uint32_t plasmaTurned[PIXEL_COUNT];
     flatten(m, plasmaTurned);
@@ -400,7 +446,7 @@ int main()
     // carries on, or one shake would run through every display in turn.
     {
         GestureDetector g;
-        settle(o, 0, 8192, 0);
+        settleUpright(o);
         check(g.update(o, MATRIX_FRAME_MS) == Gesture::None, "a still board asks for nothing");
 
         Gesture asked = Gesture::None;
@@ -451,10 +497,10 @@ int main()
     // Turning the board within its own plane and holding it there.
     {
         GestureDetector g;
-        settle(o, 0, 8192, 0);
+        settleUpright(o);
         g.update(o, MATRIX_FRAME_MS);
 
-        settle(o, -8192, 0, 0);                 // quarter turn clockwise
+        settleTurnedClockwise(o);                 // quarter turn clockwise
         Gesture asked = Gesture::None;
         for (int i = 0; i < 80 && asked == Gesture::None; ++i)
         {
@@ -466,10 +512,10 @@ int main()
 
     {
         GestureDetector g;
-        settle(o, 0, 8192, 0);
+        settleUpright(o);
         g.update(o, MATRIX_FRAME_MS);
 
-        settle(o, 8192, 0, 0);                  // quarter turn anticlockwise
+        settleTurnedAnticlockwise(o);                  // quarter turn anticlockwise
         Gesture asked = Gesture::None;
         for (int i = 0; i < 80 && asked == Gesture::None; ++i)
         {
@@ -483,7 +529,7 @@ int main()
     // not be mistaken for a request to change display.
     {
         GestureDetector g;
-        settle(o, -8192, 0, 0);                 // already turned clockwise
+        settleTurnedClockwise(o);                 // already turned clockwise
         QMI8658::rawGyro[2] = 19200;            // 300 degrees per second
 
         bool asked = false;
@@ -502,8 +548,8 @@ int main()
     // Laid on a desk, the angle within the panel means nothing.
     {
         GestureDetector g;
-        settle(o, -8192, 0, 0);                 // turned clockwise, so a hold would work
-        settle(o, 0, 0, 8192);                  // now laid flat
+        settleTurnedClockwise(o);                 // turned clockwise, so a hold would work
+        settleLedsUp(o);                  // now laid flat
 
         bool asked = false;
         for (int i = 0; i < 80; ++i)
