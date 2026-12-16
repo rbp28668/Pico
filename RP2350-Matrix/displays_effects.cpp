@@ -387,12 +387,24 @@ void FireDisplay::update(Matrix &matrix, const Orientation &orientation,
         step();
     }
 
-    // Black, through deep red and orange, up to yellow at the hottest.
+    // The hottest row is at the ground, so it takes the ground hue and the
+    // colour runs towards the flame hue as the heat falls away going up:
+    // red embers at the base, yellow in the flames above them.
     uint32_t picture[PIXEL_COUNT];
     for (int i = 0; i < PIXEL_COUNT; ++i)
     {
         float t = (float)heat[i] / 255.0f;
-        picture[i] = colour::hsv(0.02f + 0.13f * t, 1.0f, t);
+
+        float hue = MATRIX_FIRE_HUE_GROUND
+                    + (MATRIX_FIRE_HUE_FLAME - MATRIX_FIRE_HUE_GROUND) * (1.0f - t);
+
+        // The square root lifts the cooler end.  Part way up, the heat has
+        // already fallen a long way, so a straight proportion would leave the
+        // flame colours too dim to make out before the fire fades out, and
+        // only the embers at the base would show.
+        float value = sqrtf(t);
+
+        picture[i] = colour::hsv(hue, 1.0f, value);
     }
 
     renderWorldUpright(matrix, picture, quarterTurns(orientation.roll()));

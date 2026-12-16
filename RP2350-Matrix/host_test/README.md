@@ -29,7 +29,7 @@ run.  The drawings that come out are then inspected:
 | Level | Reads level when flat, and does not when flat but leaning |
 | Ball | Settles at the low edge, upright and turned |
 | Sand | Empties the high edge and piles at the low one, and follows when the board is turned |
-| Fire | Burns at the bottom when upright, and to the right after a quarter turn, so the flames always run away from the ground |
+| Fire | Burns at the bottom when upright, and to the right after a quarter turn, so the flames always run away from the ground; and the embers at the ground are the red end of the palette with the flames above them yellower |
 | Dial | The spoke that marks which way is up points at the top when upright and at the panel's left after a quarter turn clockwise |
 | Life | A quarter turn rearranges the same cells exactly, and actually moves them |
 | Plasma | Turning the board changes the pattern |

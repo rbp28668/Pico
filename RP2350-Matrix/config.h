@@ -236,4 +236,11 @@
 #define MATRIX_FIRE_DECAY   (28)              // heat lost each row walked
 #define MATRIX_FIRE_COOLING (40)              // extra random cooling
 
+// Fire colours.  The hottest row is the one at the ground.  By default the
+// embers there glow red and the colour runs through orange to yellow as the
+// heat falls away going up.  Swapping the two hues gives the more usual fire
+// palette, with the hot end yellow and the cooler end red.
+#define MATRIX_FIRE_HUE_GROUND (0.02f)        // red, at the hottest row
+#define MATRIX_FIRE_HUE_FLAME  (0.16f)        // yellow, at the coolest
+
 #endif

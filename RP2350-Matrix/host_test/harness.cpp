@@ -264,6 +264,45 @@ int main()
     }
     check(meanRow(m, 7) > meanRow(m, 0), "upright: the fire burns at the bottom");
 
+    // The embers at the ground are the reddest part and the colour runs
+    // towards yellow going up.  Yellow is red mixed with green, so the share
+    // of green should be higher in the flames than in the embers.  This is the
+    // way round the palette was asked for, and swapping it back would fail
+    // here rather than silently looking wrong on a board.
+    {
+        int brightestX = 0;
+        for (int x = 1; x < GRID_WIDTH; ++x)
+        {
+            if (brightness(m.getPixel(x, 7)) > brightness(m.getPixel(brightestX, 7)))
+            {
+                brightestX = x;
+            }
+        }
+        uint32_t ember = m.getPixel(brightestX, 7);
+        int emberGreenShare = (colour::green(ember) * 100) / (colour::red(ember) + 1);
+
+        int flamesRed = 0;
+        int flamesGreen = 0;
+        int flames = 0;
+        for (int y = 0; y < GRID_HEIGHT - 1; ++y)
+        {
+            for (int x = 0; x < GRID_WIDTH; ++x)
+            {
+                uint32_t p = m.getPixel(x, y);
+                if (p != 0u)
+                {
+                    flamesRed += colour::red(p);
+                    flamesGreen += colour::green(p);
+                    ++flames;
+                }
+            }
+        }
+        int flameGreenShare = flames > 0 ? (flamesGreen * 100) / (flamesRed + 1) : 0;
+
+        check(flames > 0 && flameGreenShare > emberGreenShare,
+              "the embers at the ground are the red end and the flames above are yellower");
+    }
+
     settle(o, -8192, 0, 0);
     fire.start(m, o);
     for (int i = 0; i < 150; ++i)
