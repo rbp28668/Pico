@@ -1,0 +1,92 @@
+# RP2350-Matrix demo
+
+Animations for the [Waveshare RP2350-Matrix](https://www.waveshare.com/wiki/RP2350-Matrix)
+(an RP2350 with an 8x8 RGB LED matrix and a QMI8658 motion sensor). The board
+cycles through six displays, and each one responds to how the board is
+tilted or turned.
+
+## Displays
+
+| # | Name | What it does | Tilt / turn | Shake |
+|---|------|--------------|-------------|-------|
+| 1 | Level | Spirit-level bubble; green when level, red when tilted | Bubble floats to the raised side | — |
+| 2 | Sand | 24 coloured grains that pour and pile up | Grains run downhill, faster when steeper | Scatter the grains |
+| 3 | Marbles | Three marbles with fading trails | Roll downhill, bounce off walls and each other | Kick them |
+| 4 | Water | Tank half full of water | Surface stays level and sloshes; spreads out when flat | Splash |
+| 5 | Fire | Flickering flames | Always rise away from the ground; taller when upright | Flare up |
+| 6 | Plasma | Flowing colour pattern | Drifts downhill; spinning the board turns the colours | New pattern size |
+
+When a display starts, a row of white dots along the top edge shows its number.
+
+## Gestures
+
+| Gesture | Effect |
+|---------|--------|
+| Quick clockwise twist (a wrist flick of about 45° or more, seen from the front) | Next display |
+| Quick anticlockwise twist | Previous display |
+| Shake (four sharp jolts within a second) | Stir up the current display (see table above) |
+| Lay face down for one second | Sleep (LEDs off); pick it up to wake |
+
+Displays also move on by themselves every 30 seconds. A twist resets that timer.
+Slow, deliberate turning is not treated as a twist, so the Water, Fire and
+Plasma displays can be steered without changing display.
+
+## Building
+
+Build in WSL as for the other projects in this repository:
+
+```sh
+wsl -e bash -lc 'cd /mnt/c/Projects/Pico && export PICO_SDK_PATH=$HOME/pico-sdk \
+  && export CXXFLAGS="-include stdint.h" \
+  && cmake -S RP2350-Matrix-Demo -B RP2350-Matrix-Demo/build -G Ninja \
+  && cmake --build RP2350-Matrix-Demo/build'
+```
+
+Hold BOOT while plugging in the board, then copy
+`build/RP2350MatrixDemo.uf2` onto the drive that appears.
+
+## Checking the orientation settings
+
+Waveshare documents the pins but not how the motion sensor's axes line up with
+the LEDs, or the LEDs' colour order. Both are set in `config.h`. Every display
+works relative to gravity, so the axis mapping is the only orientation setting.
+Connect a serial terminal to the USB port to see the gravity reading once a
+second.
+
+1. **Colour order.** The Level bubble is green when the board is flat. If it
+   looks red when flat, change `MATRIX_COLOUR_ORDER` to `RGB`.
+2. **Face up.** Lay the board flat, LEDs facing up. The serial output should
+   show `z` near `+1.00`. If it shows `-1.00`, the board falls asleep after a
+   second. Flip `PANEL_Z_SIGN`.
+3. **Tilt.** On the Level display, lift one edge of the board. The bubble should
+   move towards the raised edge.
+   - If it moves to the lowered edge, flip the sign for that direction
+     (`PANEL_X_SIGN` for left/right on the LEDs, `PANEL_Y_SIGN` for up/down).
+   - If it moves at right angles to the way you tilted, swap `PANEL_X_AXIS`
+     and `PANEL_Y_AXIS`, then repeat this step.
+
+Once those are right the twist directions are right too, because the gyroscope
+uses the same mapping.
+
+If the motion sensor cannot be found at start-up, the matrix shows a red cross
+for two seconds. The displays then run as if the board were lying flat.
+
+## Code layout
+
+| File | Purpose |
+|------|---------|
+| `config.h` | Pins, colour order, axis mapping, brightness, timing and gesture tuning |
+| `main.cpp` | Start-up and the 100 frames-per-second loop |
+| `led_matrix.*`, `ws2812.pio` | Sends a frame to the LEDs through PIO, with gamma correction and a brightness limit |
+| `motion.*` | Smooths gravity, works out which way is down, and detects gestures |
+| `display.hpp`, `displays.cpp` | The six displays |
+| `display_manager.*` | Cycling, fades, gestures and sleep |
+| `canvas.hpp` | 8x8 pixel buffer, colour helpers, random numbers |
+
+The motion sensor is read with the shared `Sensors/QMI8658` and
+`PicoHardware/i2c` classes. Everything except `main.cpp` and `led_matrix.*` is
+free of Pico SDK calls, so the display and gesture logic can be compiled and
+tried out on a desktop machine.
+
+Brightness is limited to `MAX_BRIGHTNESS` (40 out of 255) by default. All 64
+LEDs at full white would draw more current than a USB port supplies.
