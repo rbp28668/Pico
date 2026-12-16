@@ -76,9 +76,6 @@ static void settle(Orientation &orientation, int16_t ax, int16_t ay, int16_t az)
     QMI8658::rawAccel[0] = ax;
     QMI8658::rawAccel[1] = ay;
     QMI8658::rawAccel[2] = az;
-    QMI8658::rawGyro[0] = 0;
-    QMI8658::rawGyro[1] = 0;
-    QMI8658::rawGyro[2] = 0;
 
     for (int i = 0; i < 400; ++i)
     {
@@ -106,6 +103,41 @@ static void settleTurnedAnticlockwise(Orientation &o) { settle(o, ONE_G, 0, 0); 
 
 /// Flat with the LEDs up but leaning sideways, so it is well off level.
 static void settleFlatLeaning(Orientation &o) { settle(o, -3277, 819, -7422); }
+
+/// @brief Swings the board back and forth, as shaking it by hand does.
+///
+/// The acceleration alternates between about one g and about two and a half,
+/// three frames each way, so the movement level rises through the threshold
+/// twice a cycle.  A shake needs several of those; one steady push, however
+/// hard, only ever gives one.
+static bool shakeTheBoard(Orientation &orientation, GestureDetector &gestures, int frames)
+{
+    bool fired = false;
+
+    for (int i = 0; i < frames; ++i)
+    {
+        QMI8658::rawAccel[1] = (i / 3) % 2 == 0 ? ONE_G : 20480;
+        orientation.update(16);
+        if (gestures.shakeDetected(orientation, 16))
+        {
+            fired = true;
+        }
+    }
+
+    return fired;
+}
+
+/// @brief Holds the board still, driving the detector so that it notices.
+static void settleBoard(Orientation &orientation, GestureDetector &gestures, int frames)
+{
+    QMI8658::rawAccel[1] = ONE_G;
+
+    for (int i = 0; i < frames; ++i)
+    {
+        orientation.update(16);
+        gestures.shakeDetected(orientation, 16);
+    }
+}
 
 static int meanRow(const Matrix &m, int y)
 {
@@ -442,124 +474,59 @@ int main()
     // --------------------------------------------------------------- gestures
     printf("gestures\n");
 
-    // A shake asks for the next display, and must not repeat while the shaking
-    // carries on, or one shake would run through every display in turn.
+    // A still board asks for nothing.
     {
         GestureDetector g;
         settleUpright(o);
-        check(g.update(o, MATRIX_FRAME_MS) == Gesture::None, "a still board asks for nothing");
-
-        Gesture asked = Gesture::None;
-        for (int i = 0; i < 10; ++i)
-        {
-            QMI8658::rawAccel[1] = 13107;       // a shake: 1.6g rather than 1g
-            o.update(16);
-            Gesture gesture = g.update(o, MATRIX_FRAME_MS);
-            if (gesture != Gesture::None)
-            {
-                asked = gesture;
-            }
-        }
-        check(asked == Gesture::Next, "a shake asks for the next display");
-
-        int repeats = 0;
-        for (int i = 0; i < 30; ++i)
-        {
-            QMI8658::rawAccel[1] = 13107;
-            o.update(16);
-            if (g.update(o, MATRIX_FRAME_MS) != Gesture::None)
-            {
-                ++repeats;
-            }
-        }
-        check(repeats == 0, "shaking on asks for nothing more");
-
-        // Let the movement die down, then shake again.
-        for (int i = 0; i < 200; ++i)
-        {
-            QMI8658::rawAccel[1] = 8192;
-            o.update(16);
-            g.update(o, MATRIX_FRAME_MS);
-        }
-        bool again = false;
-        for (int i = 0; i < 20; ++i)
-        {
-            QMI8658::rawAccel[1] = 13107;
-            o.update(16);
-            if (g.update(o, MATRIX_FRAME_MS) == Gesture::Next)
-            {
-                again = true;
-            }
-        }
-        check(again, "once the movement stops, a shake works again");
+        check(!g.shakeDetected(o, MATRIX_FRAME_MS), "a still board asks for nothing");
     }
 
-    // Turning the board within its own plane and holding it there.
+    // Handling the board about, or tilting it to drive a display, changes the
+    // direction of gravity but not how strong it is, so it cannot be mistaken
+    // for a shake.
     {
         GestureDetector g;
         settleUpright(o);
-        g.update(o, MATRIX_FRAME_MS);
-
-        settleTurnedClockwise(o);                 // quarter turn clockwise
-        Gesture asked = Gesture::None;
-        for (int i = 0; i < 80 && asked == Gesture::None; ++i)
-        {
-            asked = g.update(o, MATRIX_FRAME_MS);
-        }
-        check(asked == Gesture::Next,
-              "turned clockwise and held: asks for the next display");
-    }
-
-    {
-        GestureDetector g;
-        settleUpright(o);
-        g.update(o, MATRIX_FRAME_MS);
-
-        settleTurnedAnticlockwise(o);                  // quarter turn anticlockwise
-        Gesture asked = Gesture::None;
-        for (int i = 0; i < 80 && asked == Gesture::None; ++i)
-        {
-            asked = g.update(o, MATRIX_FRAME_MS);
-        }
-        check(asked == Gesture::Previous,
-              "turned anticlockwise and held: asks for the previous display");
-    }
-
-    // A quick spin is how the board is turned as a display input, so it must
-    // not be mistaken for a request to change display.
-    {
-        GestureDetector g;
-        settleTurnedClockwise(o);                 // already turned clockwise
-        QMI8658::rawGyro[2] = 19200;            // 300 degrees per second
-
         bool asked = false;
-        for (int i = 0; i < 80; ++i)
+        for (int i = 0; i < 60; ++i)
         {
-            o.update(MATRIX_FRAME_MS);
-            if (g.update(o, MATRIX_FRAME_MS) != Gesture::None)
+            QMI8658::rawAccel[1] = (i / 3) % 2 == 0 ? ONE_G : 9830;   // 1g to 1.2g
+            o.update(16);
+            if (g.shakeDetected(o, 16))
             {
                 asked = true;
             }
         }
-        check(!asked, "a spin is not taken for a hold");
-        QMI8658::rawGyro[2] = 0;
+        check(!asked, "wobbling the board gently asks for nothing");
     }
 
-    // Laid on a desk, the angle within the panel means nothing.
+    // One push, however hard, is a single swing rather than a shake, so
+    // setting the board down on the desk cannot change display.
     {
         GestureDetector g;
-        settleTurnedClockwise(o);                 // turned clockwise, so a hold would work
-        settleLedsUp(o);                  // now laid flat
-
+        settleUpright(o);
         bool asked = false;
-        for (int i = 0; i < 80; ++i)
+        for (int i = 0; i < 60; ++i)
         {
-            if (g.update(o, MATRIX_FRAME_MS) != Gesture::None)
+            QMI8658::rawAccel[1] = i < 6 ? 20480 : ONE_G;   // a single hard shove
+            o.update(16);
+            if (g.shakeDetected(o, 16))
             {
                 asked = true;
             }
         }
-        check(!asked, "a flat board asks for nothing");
+        check(!asked, "a single hard push asks for nothing");
+    }
+
+    // A firm shake does, and one shake moves exactly one display.
+    {
+        GestureDetector g;
+        settleUpright(o);
+        check(shakeTheBoard(o, g, 30), "a firm shake asks for the next display");
+        check(!shakeTheBoard(o, g, 60), "shaking on asks for nothing more");
+
+        settleBoard(o, g, 60);
+        check(shakeTheBoard(o, g, 30), "once the board is still, a shake works again");
     }
 
     printf("\n%d checks, %d failed\n", checks, failures);

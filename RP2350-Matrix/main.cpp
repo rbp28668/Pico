@@ -3,7 +3,7 @@
 //
 // Tilt the board and the displays follow gravity.  Turn the board within its
 // own plane and the ones that have a sense of up turn to match.  Shake the
-// board, or turn it and hold it, to move between displays.
+// board firmly to move on to the next display.
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -114,11 +114,9 @@ int main()
 
         orientation.update(elapsedMs);
 
-        Gesture gesture = gestures.update(orientation, elapsedMs);
-        if (gesture != Gesture::None)
+        if (gestures.shakeDetected(orientation, elapsedMs))
         {
-            int step = gesture == Gesture::Next ? 1 : displayCount - 1;
-            current = (current + step) % displayCount;
+            current = (current + 1) % displayCount;
             displayTable[current]->start(matrix, orientation);
             printf("display: %s\n", displayTable[current]->name());
         }

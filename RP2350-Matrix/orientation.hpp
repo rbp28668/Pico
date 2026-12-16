@@ -14,11 +14,9 @@ class I2C;
 /// Everything here is derived from the accelerometer, which measures gravity
 /// plus any movement.  That is enough for tilt and for rotation of the board
 /// within its own plane, and it needs no calibration or drift correction.
-/// Deliberately no gyro integration: a drifting attitude estimate would make
-/// the displays wander, and for this use the gravity vector alone is stable.
-///
-/// The gyroscope is still read, because the rate of turn about the panel
-/// normal is a clean way to tell a deliberate spin from a slow tilt.
+/// Deliberately no gyro: a drifting attitude estimate would make the displays
+/// wander, and for this use the gravity vector alone is stable.  The
+/// gyroscope is not read at all.
 ///
 /// Screen axes are the ones you see looking at the LEDs:
 ///   x  across the panel, to the right
@@ -39,8 +37,7 @@ public:
 
     /// @brief Reads the IMU and updates the filtered orientation.
     /// @param elapsed_ms time since the previous call, used to scale the
-    ///        filter and the shake decay so the result does not depend on
-    ///        the frame rate.
+    ///        filters so the result does not depend on the frame rate.
     void update(uint32_t elapsed_ms);
 
     /// Gravity as a unit vector in screen axes.
@@ -59,21 +56,16 @@ public:
     /// ceiling and -PI/2 when they face the floor.
     float pitch() const { return pitchAngle; }
 
-    /// Rate of turn about the panel normal, in degrees per second.
-    float spinRate() const { return spin; }
-
     /// Acceleration magnitude, 1.0 at rest.
     float totalG() const { return gMagnitude; }
 
-    /// Movement level, 0..1.  Rises quickly with movement and decays slowly,
-    /// so a shake stays visible for a moment after the movement stops.
-    float shake() const { return shakeLevel; }
+    /// How far the measured acceleration has swung away from one g.  Near zero
+    /// while the board is still, and up to a few g while it is being moved, so
+    /// it is the signal that the shake detector counts strokes of.
+    float movement() const { return movementLevel; }
 
     /// True when the LEDs are pointing at the floor.
     bool faceDown() const;
-
-    /// True when the board has been still for a moment.
-    bool heldSteady() const;
 
     /// Raw accelerometer counts, for printing at start up so the axis mapping
     /// in config.h can be checked against the real board.
@@ -90,12 +82,10 @@ private:
     float sx, sy, sz;           // filtered unit gravity, screen axes
     float rollAngle;
     float pitchAngle;
-    float spin;                 // gyro about the panel normal, deg/s
     float gMagnitude;
-    float shakeLevel;
+    float movementLevel;
 
     int16_t ax, ay, az;         // last raw sample
-    int16_t gx, gy, gz;
 };
 
 /// @brief Direction gravity pulls within the plane of the panel, as a unit

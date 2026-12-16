@@ -103,11 +103,10 @@
 #define MATRIX_SCREEN_Z_AXIS (2)
 #define MATRIX_SCREEN_Z_SIGN (-1)
 
-// Sensitivities, from the settings the driver programs into the QMI8658:
-// plus or minus 4g and 512 degrees per second.  If Sensors/QMI8658.cpp is
-// changed to a different range, change these to match.
+// Sensitivity of the accelerometer, from the setting the driver programs into
+// the QMI8658: plus or minus 4g, which is 8192 counts per g.  If
+// Sensors/QMI8658.cpp is changed to a different range, change this to match.
 #define MATRIX_IMU_ACCEL_LSB_PER_G   (8192.0f)
-#define MATRIX_IMU_GYRO_LSB_PER_DPS  (64.0f)
 
 // ---------------------------------------------------------------------------
 // Orientation filtering
@@ -125,34 +124,29 @@
 // Panel normal pointing far enough towards the floor to count as face down.
 #define MATRIX_FACE_DOWN_COS (0.6f)
 
-// Movement level: how fast it reacts to movement, how slowly it fades, and
-// what counts as still.
-#define MATRIX_SHAKE_ATTACK_S (0.05f)
-#define MATRIX_SHAKE_DECAY_S  (0.60f)
-#define MATRIX_STEADY_SHAKE   (0.06f)
-#define MATRIX_STEADY_SPIN_DPS (12.0f)
+// The movement level is how far the measured acceleration has swung away from
+// one g.  It is smoothed only lightly, because the shake detector counts the
+// board being swung back and forth and has to be able to see each swing.
+#define MATRIX_MOVEMENT_TAU_S (0.02f)
 
 // ---------------------------------------------------------------------------
 // Gestures
 // ---------------------------------------------------------------------------
 
-// Movement level that counts as a shake.
-#define MATRIX_SHAKE_THRESHOLD (0.35f)
+// Movement level that counts as one stroke of a shake.  Anything gentler than
+// this is the board simply being handled.
+#define MATRIX_SHAKE_THRESHOLD (0.65f)
 
-// Rotating the board in its own plane past this angle and holding it there
-// changes display.  The angle is the same one the displays use, so holding
-// well past what a display needs is what distinguishes the two.
-#define MATRIX_TILT_HOLD_RADIANS    (0.87f)   // 50 degrees
-#define MATRIX_TILT_RELEASE_RADIANS (0.44f)   // 25 degrees, for hysteresis
-#define MATRIX_TILT_HOLD_MS         (900)
+// A shake is the board being swung back and forth, so the detector counts how
+// many times the movement rises through the threshold.  A single knock, or the
+// board being set down, gives one stroke, which is never enough however hard
+// it was.  That is what keeps the display from changing by accident.
+#define MATRIX_SHAKE_STROKES (3)
 
-// Any turn faster than this is treated as a spin rather than a hold, so a
-// flick of the wrist cannot change display by accident.
-#define MATRIX_SPIN_INHIBIT_DPS (200.0f)
-
-// Rotating only counts while the panel is off horizontal.  Laid on a desk,
-// the in-plane angle means nothing.
-#define MATRIX_TILT_VALID_PITCH (1.0f)        // about 57 degrees
+// How long the movement has to be quiet before a half counted shake is
+// abandoned, and before another shake will be recognised.  The second part is
+// what stops shaking on from running through every display in turn.
+#define MATRIX_SHAKE_SETTLE_MS (500)
 
 // ---------------------------------------------------------------------------
 // Frame rate

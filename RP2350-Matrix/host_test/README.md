@@ -33,7 +33,7 @@ run.  The drawings that come out are then inspected:
 | Dial | The spoke that marks which way is up points at the top when upright and at the panel's left after a quarter turn clockwise |
 | Life | A quarter turn rearranges the same cells exactly, and actually moves them |
 | Plasma | Turning the board changes the pattern |
-| Gestures | A shake asks for the next display and does not repeat while it continues; turning and holding asks for next clockwise and previous anticlockwise; a spin is not mistaken for a hold; a flat board asks for nothing |
+| Gestures | A firm shake asks for the next display, and one shake moves exactly one display; a gentle wobble asks for nothing, and neither does a single hard push however hard it was |
 
 ## What it does not cover
 

@@ -1,77 +1,60 @@
-#include <math.h>
-
 #include "gestures.hpp"
 
 GestureDetector::GestureDetector()
-: shakeArmed(true)
-, holdDirection(0)
-, holdFired(false)
-, holdTime(0)
+: overLastFrame(false)
+, armed(true)
+, strokes(0)
+, quietMs(0)
 {
 }
 
-Gesture GestureDetector::update(const Orientation &orientation, uint32_t elapsed_ms)
+bool GestureDetector::shakeDetected(const Orientation &orientation, uint32_t elapsed_ms)
 {
     if (!orientation.isPresent())
     {
-        return Gesture::None;
+        return false;
     }
 
-    // A shake has to be released before it can fire again, otherwise one
-    // shake would step through every display in turn.
-    if (shakeArmed && orientation.shake() > MATRIX_SHAKE_THRESHOLD)
+    bool over = orientation.movement() > MATRIX_SHAKE_THRESHOLD;
+
+    // How long the movement has been below the threshold.  This does double
+    // duty: it is what abandons a half counted shake, and it is how the board
+    // is given time to be still again before another shake is recognised.
+    if (over)
     {
-        shakeArmed = false;
-        return Gesture::Next;
+        quietMs = 0;
     }
-    if (!shakeArmed && orientation.shake() < MATRIX_SHAKE_THRESHOLD * 0.5f)
+    else
     {
-        shakeArmed = true;
+        quietMs += elapsed_ms;
     }
 
-    // Rotating the board in its own plane.  The angle is only meaningful
-    // while the panel is off horizontal, and a spin means the user is
-    // turning the board rather than holding it, so ignore both cases.
-    float roll = orientation.roll();
-    bool usable = fabsf(orientation.pitch()) < MATRIX_TILT_VALID_PITCH
-                  && fabsf(orientation.spinRate()) < MATRIX_SPIN_INHIBIT_DPS;
+    // Rising through the threshold is one swing of the board.
+    bool rising = over && !overLastFrame;
+    overLastFrame = over;
 
-    int direction = 0;
-    if (usable)
+    if (quietMs > MATRIX_SHAKE_SETTLE_MS)
     {
-        if (roll > MATRIX_TILT_HOLD_RADIANS)
-        {
-            direction = 1;
-        }
-        else if (roll < -MATRIX_TILT_HOLD_RADIANS)
-        {
-            direction = -1;
-        }
+        // Still for long enough: forget any half counted shake and be ready
+        // for the next one.  Reached before the swing below is counted, but
+        // the movement having just risen has already cleared quietMs, so a
+        // swing is never dropped.
+        strokes = 0;
+        armed = true;
+        return false;
     }
 
-    if (direction == 0 || direction != holdDirection)
+    if (rising)
     {
-        // Back within the release angle, so the gesture can be used again.
-        if (direction == 0 && fabsf(roll) < MATRIX_TILT_RELEASE_RADIANS)
-        {
-            holdFired = false;
-        }
-        holdDirection = direction;
-        holdTime = 0;
-        return Gesture::None;
+        ++strokes;
     }
 
-    if (holdFired)
+    if (armed && strokes >= MATRIX_SHAKE_STROKES)
     {
-        return Gesture::None;
+        strokes = 0;
+        armed = false;
+        return true;
     }
 
-    holdTime += elapsed_ms;
-    if (holdTime >= MATRIX_TILT_HOLD_MS)
-    {
-        holdFired = true;
-        return direction > 0 ? Gesture::Next : Gesture::Previous;
-    }
-
-    return Gesture::None;
+    return false;
 }

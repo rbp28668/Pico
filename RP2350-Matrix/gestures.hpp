@@ -6,45 +6,36 @@
 #include "config.h"
 #include "orientation.hpp"
 
-/// @brief What the user just asked for.
-enum class Gesture
-{
-    None,
-    Next,
-    Previous
-};
-
-/// @brief Turns the orientation stream into a few simple gestures.
+/// @brief Watches the orientation stream for the one gesture there is.
 ///
-/// Two gestures are recognised, chosen so that they cannot be confused with
-/// the tilting and turning that the displays use as their own input:
+/// A firm shake moves on to the next display, and nothing else does.  There
+/// used to be a second gesture built on turning the board within its own
+/// plane, but turning the board is how several of the displays are driven, so
+/// it was forever being set off by the very tilting those displays ask for.
 ///
-///  * shake the board              -> next display
-///  * rotate the board in its own
-///    plane past the threshold and
-///    hold it there                -> next (to the right) or previous (to the
-///                                    left) display
+/// Firm means the board has to be swung back and forth several times.  Each
+/// swing takes the movement level up through the threshold, and the detector
+/// counts those.  A single knock, or the board being set down on the desk,
+/// gives one swing, which is never enough however hard it was.  That is what
+/// keeps the display from changing by accident.
 ///
-/// Holding rather than flicking is deliberate.  Rotating the board is also
-/// how several of the displays are driven, so a quick turn has to stay a
-/// display input and only a sustained hold counts as a request to change
-/// display.  A fast spin also suppresses the hold, so a flick of the wrist
-/// can never be mistaken for one.
+/// Having recognised a shake, the detector waits for the board to be still
+/// before it will recognise another, so shaking on does not run through every
+/// display in turn.
 class GestureDetector
 {
 public:
     GestureDetector();
 
-    /// @brief Call once per frame with the current orientation.
-    /// @return the gesture recognised on this frame, which is None most of
-    ///         the time.
-    Gesture update(const Orientation &orientation, uint32_t elapsed_ms);
+    /// @brief Call once per frame.
+    /// @return true on the frame a shake has just been recognised.
+    bool shakeDetected(const Orientation &orientation, uint32_t elapsed_ms);
 
 private:
-    bool shakeArmed;        // re-armed once the movement dies down
-    int holdDirection;      // -1 rotating left, +1 rotating right, 0 none
-    bool holdFired;         // stops a single hold repeating
-    uint32_t holdTime;
+    bool overLastFrame;     // was the movement over the threshold last frame
+    bool armed;             // ready to recognise a shake
+    int strokes;            // swings of the board counted so far
+    uint32_t quietMs;       // how long the movement has been below the threshold
 };
 
 #endif

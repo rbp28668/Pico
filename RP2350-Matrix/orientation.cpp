@@ -24,15 +24,11 @@ Orientation::Orientation(I2C *i2c, uint8_t address)
 , sz(0.0f)
 , rollAngle(0.0f)
 , pitchAngle(0.0f)
-, spin(0.0f)
 , gMagnitude(1.0f)
-, shakeLevel(0.0f)
+, movementLevel(0.0f)
 , ax(0)
 , ay(0)
 , az(0)
-, gx(0)
-, gy(0)
-, gz(0)
 {
 }
 
@@ -77,9 +73,6 @@ void Orientation::update(uint32_t elapsed_ms)
     ax = (int16_t)imu.acc_x();
     ay = (int16_t)imu.acc_y();
     az = (int16_t)imu.acc_z();
-    gx = (int16_t)imu.gyro_x();
-    gy = (int16_t)imu.gyro_y();
-    gz = (int16_t)imu.gyro_z();
 
     // Sensor axes to screen axes, and counts to physical units.  A stationary
     // accelerometer measures the reaction to gravity, so it reads positive on
@@ -132,34 +125,18 @@ void Orientation::update(uint32_t elapsed_ms)
     if (lean < -1.0f) lean = -1.0f;
     pitchAngle = asinf(lean);
 
-    // Rate of turn about the panel normal, from the gyroscope.
-    float gyroX, gyroY, gyroZ;
-    mapAxes((float)gx, (float)gy, (float)gz, gyroX, gyroY, gyroZ);
-    spin = gyroZ / MATRIX_IMU_GYRO_LSB_PER_DPS;
-
-    // Movement: rises fast with any deviation from one g, decays slowly.
+    // Movement: how far the acceleration has swung away from one g, smoothed
+    // only lightly.  The smoothing has to be short so that the level still
+    // follows the board being swung back and forth, because the shake detector
+    // counts those swings.
     float deviation = fabsf(gMagnitude - 1.0f);
-    if (deviation > shakeLevel)
-    {
-        float attack = 1.0f - expf(-dt / MATRIX_SHAKE_ATTACK_S);
-        shakeLevel += (deviation - shakeLevel) * attack;
-    }
-    else
-    {
-        shakeLevel *= expf(-dt / MATRIX_SHAKE_DECAY_S);
-    }
-    if (shakeLevel > 1.0f) shakeLevel = 1.0f;
-    if (shakeLevel < 0.0f) shakeLevel = 0.0f;
+    float alpha = 1.0f - expf(-dt / MATRIX_MOVEMENT_TAU_S);
+    movementLevel += (deviation - movementLevel) * alpha;
 }
 
 bool Orientation::faceDown() const
 {
     return sz >= MATRIX_FACE_DOWN_COS;
-}
-
-bool Orientation::heldSteady() const
-{
-    return shakeLevel < MATRIX_STEADY_SHAKE && fabsf(spin) < MATRIX_STEADY_SPIN_DPS;
 }
 
 void Orientation::rawCounts(int16_t &rawX, int16_t &rawY, int16_t &rawZ) const

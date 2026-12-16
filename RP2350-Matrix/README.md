@@ -3,7 +3,7 @@
 Displays for the 8x8 RGB LED matrix on the Waveshare RP2350-Matrix board, driven
 by the board's own IMU.  Tilt the board and the displays follow gravity; turn
 the board within its own plane and the ones that have a sense of up turn to
-match.  Shake the board, or turn it and hold it, to move between displays.
+match.  Shake the board firmly to move on to the next display.
 
 ## The board
 
@@ -84,17 +84,24 @@ sampling a picture.
 
 | Gesture | Result |
 |---|---|
-| Shake the board | Next display |
-| Turn the board clockwise past 50 degrees and hold it for most of a second | Next display |
-| Turn it anticlockwise the same way | Previous display |
+| Shake the board firmly | Next display, and round to the first after the last |
 | Turn the board face down | Dims almost to nothing, until you turn it back up |
 
-The hold is deliberate.  Turning the board is also how several displays are
-driven, so a quick turn has to stay a display input; only a sustained hold
-counts as a request to change display.  A fast spin suppresses the hold
-altogether, so a flick of the wrist cannot change display by accident, and
-after a change you have to bring the board back within 25 degrees before it can
-fire again.
+A firm shake is the only thing that changes display.  There used to be a second
+gesture built on turning the board within its own plane and holding it there,
+but turning the board is how several of the displays are driven, so it was
+forever being set off by the very tilting those displays ask for.
+
+Firm means the board has to be swung back and forth several times.  Each swing
+takes the movement level up through the threshold and the detector counts them.
+A single knock, or the board being set down, gives one swing, which is never
+enough however hard it was.  Tilting or turning the board cannot set it off at
+all, because that changes the direction gravity pulls without changing how
+strong it is, and the movement level measures only the strength.
+
+Having recognised a shake, the detector waits for the board to be still before
+it will recognise another, so shaking on does not run through every display in
+turn.
 
 ## Checking it on the board
 
@@ -146,7 +153,7 @@ Both are in `config.h`.
 | `matrix.hpp/.cpp` | The WS2812 driver: coordinate mapping, gamma, brightness, power limiting, PIO and DMA |
 | `colour.hpp` | Packed RGB colours and hue/saturation/value |
 | `orientation.hpp/.cpp` | The IMU, and gravity resolved into tilt and rotation |
-| `gestures.hpp/.cpp` | Shake and turn-and-hold detection |
+| `gestures.hpp/.cpp` | Firm shake detection |
 | `display.hpp` | The interface all the displays implement |
 | `displays.hpp` | The eight displays |
 | `displays_orientation.cpp` | Horizon, level, ball, sand: pictures of gravity |
