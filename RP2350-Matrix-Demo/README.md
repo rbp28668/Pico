@@ -58,8 +58,31 @@ and in when they change.
 
 ### Tuning taps
 
-The serial output prints every spike bigger than `TAP_G` and what happened to
-it, for example
+Taps are detected by the motion sensor's own tap engine, which checks every
+accelerometer sample. At start-up the serial output says
+`Using the IMU's tap engine`. If the sensor does not respond to the set-up, it
+says so and falls back to software detection. Set `TAP_SOURCE` in `config.h` to
+`TapSource::Software` to use software detection anyway.
+
+**Sensor tap engine.** Each tap it reports is printed, for example
+`sensor tap: single on IMU Z axis, negative direction`. Only taps on the IMU Z
+axis (through the LED face) change the display; others are printed with
+`(ignored: not through the face)`. Set `SENSOR_TAP_Z_ONLY` to `false` to accept
+taps on any axis.
+
+| What happens | Setting to adjust in `config.h` |
+|--------------|---------------------------------|
+| Taps missed (nothing printed) | Lower `SENSOR_TAP_PEAK_G2` (the threshold is in g squared: the default 0.25 is about 0.5 g; 0.1, about 0.32 g, was too sensitive) |
+| Display changes on its own | Raise `SENSOR_TAP_PEAK_G2` |
+| Firm taps missed, light ones work | Raise `SENSOR_TAP_PEAK_SECONDS` or `SENSOR_TAP_QUIET` |
+| Double taps seen as two single taps | Raise `SENSOR_TAP_DOUBLE_SECONDS` |
+| Double taps not recognised when quick | Lower `SENSOR_TAP_QUIET_SECONDS` |
+
+The engine's settings are described in section 10.2 of the QMI8658A datasheet
+(`Sensors/QMI8658A_Datasheet_Rev_A.pdf`).
+
+**Software detection.** The serial output prints every spike bigger than
+`TAP_G` and what happened to it, for example
 `tap-like spike: 0.41 g through the face, 0.10 g sideways, 10 ms: accepted`.
 
 | Printed | Meaning | Setting to adjust in `config.h` |
@@ -91,6 +114,9 @@ the LEDs, or the LEDs' colour order. Both are set in `config.h`. Every display
 works relative to gravity, so the axis mapping is the only orientation setting.
 Connect a serial terminal to the USB port to see the gravity reading once a
 second.
+
+The settings in `config.h` have all been checked on a real board, so these steps
+should only be needed for a board that behaves differently.
 
 1. **Colour order.** Set to `RGB`, which has been checked on a real board (the
    fire showed green tips with `GRB`). The Level bubble is green when the board
@@ -127,7 +153,8 @@ for two seconds. The displays then run as if the board were lying flat.
 
 The LEDs are driven by the shared `LedStrings/neopixels` driver (PIO plus
 DMA, double buffered, so sending a frame does not hold up the CPU). The motion
-sensor is read with the shared `Sensors/QMI8658` and `PicoHardware/i2c` classes. Everything except `main.cpp` and `led_matrix.*` is
+sensor is read with the shared `Sensors/QMI8658` and `PicoHardware/i2c` classes;
+`Sensors/QMI8658` also provides the tap engine set-up (`enableTap()`, `readTap()`). Everything except `main.cpp` and `led_matrix.*` is
 free of Pico SDK calls, so the display and gesture logic can be compiled and
 tried out on a desktop machine.
 

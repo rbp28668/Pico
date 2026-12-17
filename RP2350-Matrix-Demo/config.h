@@ -56,7 +56,8 @@ constexpr float GYRO_COUNTS_PER_DPS = 64.0f;
 // Each panel axis takes one IMU axis multiplied by a sign. The same
 // mapping is applied to the accelerometer and the gyroscope. Every display
 // works relative to gravity, so this mapping is the only orientation
-// setting needed; README.md describes how to check it.
+// setting needed; README.md describes how to check it. All three axes below
+// have been checked on a real RP2350-Matrix board.
 constexpr int PANEL_X_AXIS = 0;
 constexpr float PANEL_X_SIGN = 1.0f;
 constexpr int PANEL_Y_AXIS = 1;
@@ -76,11 +77,32 @@ constexpr float INDEX_DOTS_SECONDS = 1.0f;      // show display number
 
 // ----------------------------------------------------------- Gestures ---
 
-// Tap: a short, sharp knock on the LED face or the back of the board, seen
-// as a spike in panel Z acceleration. A tap only counts after the board
-// has been still for a moment, so moving or shaking it does not trigger one.
-// The serial output prints every tap-like spike with its size and length,
-// to help tune these on a real board.
+// Taps can be detected by the IMU's own tap engine, or in software. The
+// engine sees every accelerometer sample, so it is less likely to miss a
+// short tap. If the engine does not respond at start-up, software detection
+// is used instead.
+enum class TapSource { Sensor, Software };
+constexpr TapSource TAP_SOURCE = TapSource::Sensor;
+
+// IMU tap engine settings (QMI8658A datasheet section 10.2). The sensor
+// works in its own axes; IMU Z is the axis through the LED face.
+constexpr float SENSOR_TAP_ODR_HZ = 224.2f;     // accelerometer rate set by Sensors/QMI8658
+constexpr float SENSOR_TAP_PEAK_SECONDS = 0.04f;    // longest a tap's peak may last
+constexpr float SENSOR_TAP_QUIET_SECONDS = 0.1f;    // quiet needed after a tap
+constexpr float SENSOR_TAP_DOUBLE_SECONDS = 0.5f;   // second tap must start within
+constexpr float SENSOR_TAP_ALPHA = 0.13f;           // averaging weights, per sample
+constexpr float SENSOR_TAP_GAMMA = 0.47f;
+// Peak needed, in g squared. 0.1 (about 0.32 g) made ordinary handling
+// register as taps on a real board; 0.25 is about 0.5 g.
+constexpr float SENSOR_TAP_PEAK_G2 = 0.25f;
+constexpr float SENSOR_TAP_QUIET = 0.05f;           // movement level counted as quiet
+constexpr bool SENSOR_TAP_Z_ONLY = true;            // ignore taps on the board's edges
+
+// Software tap detection: a short, sharp knock on the LED face or the back
+// of the board, seen as a spike in panel Z acceleration. A tap only counts
+// after the board has been still for a moment, so moving or shaking it does
+// not trigger one. The serial output prints every tap-like spike with its
+// size and length, to help tune these on a real board.
 constexpr float TAP_G = 0.25f;                  // Z spike needed to start a tap
 constexpr float TAP_END_G = 0.12f;              // spike has ended below this
 constexpr float TAP_MAX_SECONDS = 0.08f;        // longer pushes are ignored

@@ -60,7 +60,13 @@ struct TapReport {
 class Motion {
 public:
     // Feed one reading. Returns any gesture completed by this reading.
-    Gesture update(const Vec3& accelG, const Vec3& gyroDps, float dt);
+    // sensorTap is a tap reported by the IMU's own tap engine, used in
+    // place of software detection after useSensorTaps(true).
+    Gesture update(const Vec3& accelG, const Vec3& gyroDps, float dt,
+                   Gesture sensorTap = Gesture::None);
+
+    void useSensorTaps(bool on) { sensorTaps = on; }
+    bool usingSensorTaps() const { return sensorTaps; }
 
     const MotionState& state() const { return s; }
     const TapReport& lastTap() const { return tapReport; }
@@ -74,6 +80,7 @@ private:
 
     MotionState s;
     bool gravityPrimed = false;
+    bool sensorTaps = false;
     // Times are double: a float counting up in 5 ms steps stops advancing
     // after about 36 hours, which would freeze every gesture.
     double now = 0;             // seconds since start

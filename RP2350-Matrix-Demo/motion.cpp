@@ -34,14 +34,15 @@ static Vec3 minus(const Vec3& a, const Vec3& b) {
     return d;
 }
 
-Gesture Motion::update(const Vec3& accelG, const Vec3& gyroDps, float dt) {
+Gesture Motion::update(const Vec3& accelG, const Vec3& gyroDps, float dt, Gesture sensorTap) {
     now += dt;
     s.accel = accelG;
     s.gyro = gyroDps;
 
     // Taps are judged against gravity from before this reading, and gravity
     // is held still during a tap so the spike does not drag it about.
-    Gesture tap = gravityPrimed ? detectTap(accelG, dt) : Gesture::None;
+    Gesture tap = sensorTaps ? sensorTap
+                : gravityPrimed ? detectTap(accelG, dt) : Gesture::None;
     if (tapPhase != TapPhase::Spike) updateGravity(accelG, dt);
     updateFaceDown(dt);
 
