@@ -77,14 +77,15 @@ for two seconds. The displays then run as if the board were lying flat.
 |------|---------|
 | `config.h` | Pins, colour order, axis mapping, brightness, timing and gesture tuning |
 | `main.cpp` | Start-up and the 100 frames-per-second loop |
-| `led_matrix.*`, `ws2812.pio` | Sends a frame to the LEDs through PIO, with gamma correction and a brightness limit |
+| `led_matrix.*` | Maps the canvas onto the LED string with gamma correction and a brightness limit |
 | `motion.*` | Smooths gravity, works out which way is down, and detects gestures |
 | `display.hpp`, `displays.cpp` | The six displays |
 | `display_manager.*` | Cycling, fades, gestures and sleep |
 | `canvas.hpp` | 8x8 pixel buffer, colour helpers, random numbers |
 
-The motion sensor is read with the shared `Sensors/QMI8658` and
-`PicoHardware/i2c` classes. Everything except `main.cpp` and `led_matrix.*` is
+The LEDs are driven by the shared `PicoHardware/neopixels` driver (PIO plus
+DMA, double buffered, so sending a frame does not hold up the CPU). The motion
+sensor is read with the shared `Sensors/QMI8658` and `PicoHardware/i2c` classes. Everything except `main.cpp` and `led_matrix.*` is
 free of Pico SDK calls, so the display and gesture logic can be compiled and
 tried out on a desktop machine.
 
