@@ -1,0 +1,5 @@
+# Shell scripts have to keep Unix line endings.  The projects in this
+# repository are built in WSL, and core.autocrlf turns working copies into
+# CRLF on Windows, which stops a script from running at all because of the
+# carriage return on its first line.
+*.sh text eol=lf
