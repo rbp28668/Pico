@@ -122,6 +122,53 @@ public:
     inline float gyrof_y() { return (float)data[4]; }
     inline float gyrof_z() { return (float)data[5]; }
 
+    // ---- Tap detection engine (datasheet section 10) ----
+    //
+    // The sensor can detect single and double taps itself, from every
+    // accelerometer sample. Enable it once after construction, then poll
+    // readTap() regularly. Taps are detected at the accelerometer output
+    // rate set in reset() (224 Hz); the datasheet recommends over 200 Hz.
+
+    // Tap engine parameters in the sensor's own register units (datasheet
+    // Table 35). makeTapConfig() builds one from seconds and g squared.
+    struct TapConfig {
+        uint8_t peakWindow;   // samples: longest a valid peak may last
+        uint8_t priority;     // axis order for ties: 0 X>Y>Z ... 4 Z>X>Y, 5 Z>Y>X
+        uint16_t tapWindow;   // samples: quiet time needed after a tap
+        uint16_t dTapWindow;  // samples: latest a second tap may come, from the first
+        uint8_t alpha;        // 1/128ths: weight of new data in the acceleration average
+        uint8_t gamma;        // 1/128ths: weight of new data in the movement average
+        uint16_t peakMagThr;  // 1/1024ths of g squared: peak needed to start a tap
+        uint16_t udmThr;      // 1/1024ths: movement level counted as quiet
+    };
+
+    // Converts times in seconds and thresholds in g squared into a
+    // TapConfig, for an accelerometer output rate of odrHz.
+    static TapConfig makeTapConfig(float odrHz, float peakWindowS, float tapWindowS,
+                                   float dTapWindowS, float alpha, float gamma,
+                                   float peakThrG2, float quietThr, uint8_t priority);
+
+    // Sends the parameters to the sensor and starts the tap engine. The
+    // sensors are briefly switched off while this is done. Returns false
+    // if the sensor did not acknowledge the commands.
+    bool enableTap(const TapConfig& config);
+    void disableTap();
+
+    struct TapEvent {
+        uint8_t taps;     // 1 for a single tap, 2 for a double tap
+        uint8_t axis;     // axis of the first peak: 1 X, 2 Y, 3 Z
+        bool negative;    // tap was in the negative direction of that axis
+    };
+
+    // True if a new tap has been detected since the last call, with its
+    // details in event.
+    bool readTap(TapEvent& event);
+
+private:
+    // Runs one CTRL9 command and its acknowledgement, polling STATUSINT
+    // bit 7 for completion. Needs CTRL8 bit 7 set. False on timeout.
+    bool ctrl9Command(uint8_t command);
+
 };
 
 #endif
