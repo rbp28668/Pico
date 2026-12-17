@@ -53,8 +53,10 @@ works relative to gravity, so the axis mapping is the only orientation setting.
 Connect a serial terminal to the USB port to see the gravity reading once a
 second.
 
-1. **Colour order.** The Level bubble is green when the board is flat. If it
-   looks red when flat, change `MATRIX_COLOUR_ORDER` to `RGB`.
+1. **Colour order.** Set to `RGB`, which has been checked on a real board (the
+   fire showed green tips with `GRB`). The Level bubble is green when the board
+   is flat. If it looks red when flat, red and green are swapped: change
+   `MATRIX_COLOUR_ORDER` to `GRB`.
 2. **Face up.** Lay the board flat, LEDs facing up. The serial output should
    show `z` near `+1.00`. If it shows `-1.00`, the board falls asleep after a
    second. Flip `PANEL_Z_SIGN`.

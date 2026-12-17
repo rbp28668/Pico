@@ -24,10 +24,10 @@ namespace config {
 constexpr unsigned MATRIX_PIN = 25;
 constexpr int MATRIX_SIZE = 8;
 
-// Order the LEDs expect the three colour bytes in. WS2812B parts use GRB.
-// If red and green appear swapped, change this to RGB.
+// Order the LEDs expect the three colour bytes in. Many WS2812B parts use
+// GRB, but the RP2350-Matrix's LEDs use RGB: with GRB, red showed as green.
 enum class ColourOrder { RGB, GRB, BRG, BGR, RBG, GBR };
-constexpr ColourOrder MATRIX_COLOUR_ORDER = ColourOrder::GRB;
+constexpr ColourOrder MATRIX_COLOUR_ORDER = ColourOrder::RGB;
 
 // Overall brightness limit, 0 to 255. Sixty-four LEDs at full white draw
 // well over 3 A, which USB cannot supply, and are uncomfortably bright.

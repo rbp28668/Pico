@@ -358,11 +358,13 @@ void FireDisplay::frame(const MotionState& m, float dt, Canvas& c) {
             float gc = mid + pc * rightC + pr * rightR;
             float gr = mid - (pc * dc + pr * dr);
             float h = sample(gc, gr);
+            // Red-orange at the hot base, yellow in the cooler flames above,
+            // fading to dark at the tips.
+            const Rgb RED(255, 40, 0), ORANGE(255, 110, 0), YELLOW(255, 210, 0);
             Rgb colour;
-            if (h < 0.33f)      colour = Rgb(clampByte(h / 0.33f * 255), 0, 0);
-            else if (h < 0.66f) colour = Rgb(255, clampByte((h - 0.33f) / 0.33f * 170), 0);
-            else                colour = Rgb(255, clampByte(170 + (h - 0.66f) / 0.34f * 85),
-                                             clampByte((h - 0.66f) / 0.34f * 110));
+            if (h < 0.2f)       colour = scale(YELLOW, h / 0.2f);
+            else if (h < 0.55f) colour = blend(YELLOW, ORANGE, (h - 0.2f) / 0.35f);
+            else                colour = blend(ORANGE, RED, clampf((h - 0.55f) / 0.35f, 0, 1));
             c.set(col, row, colour);
         }
     }
