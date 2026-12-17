@@ -62,7 +62,7 @@ constexpr float PANEL_X_SIGN = 1.0f;
 constexpr int PANEL_Y_AXIS = 1;
 constexpr float PANEL_Y_SIGN = 1.0f;
 constexpr int PANEL_Z_AXIS = 2;
-constexpr float PANEL_Z_SIGN = 1.0f;
+constexpr float PANEL_Z_SIGN = -1.0f;   // checked on a real board: IMU Z points into the LED face
 
 // ------------------------------------------------------------- Timing ---
 

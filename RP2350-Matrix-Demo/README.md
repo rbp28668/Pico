@@ -7,31 +7,54 @@ tilted or turned.
 
 ## Displays
 
-| # | Name | What it does | Tilt / turn | Shake |
-|---|------|--------------|-------------|-------|
-| 1 | Level | Spirit-level bubble; green when level, red when tilted | Bubble floats to the raised side | — |
-| 2 | Sand | 24 coloured grains that pour and pile up | Grains run downhill, faster when steeper | Scatter the grains |
-| 3 | Marbles | Three marbles with fading trails | Roll downhill, bounce off walls and each other | Kick them |
-| 4 | Water | Tank half full of water | Surface stays level and sloshes; spreads out when flat | Splash |
-| 5 | Fire | Flickering flames | Always rise away from the ground; taller when upright | Flare up |
-| 6 | Plasma | Flowing colour pattern | Drifts downhill; spinning the board turns the colours | New pattern size |
+The six displays are shown in this order. Each one starts with a row of white
+dots along its top edge showing its number: one dot for display 1, two for
+display 2, and so on.
 
-When a display starts, a row of white dots along the top edge shows its number.
+| # | Display | What you see |
+|---|---------|--------------|
+| 1 | Level | A spirit-level bubble. Four dim dots mark the centre. |
+| 2 | Sand | 24 rainbow-coloured grains that pour and pile up like an hourglass. |
+| 3 | Marbles | Red, green and blue marbles with fading trails. |
+| 4 | Water | A tank about half full of blue water, with paler foam on the surface. |
+| 5 | Fire | Flickering flames: red-orange at the base, yellow above, fading to dark. |
+| 6 | Plasma | A flowing, rainbow-coloured pattern. |
+
+### How each display responds to the sensor
+
+| Display | Tilting or turning the board | Shaking it |
+|---------|------------------------------|------------|
+| Level | The bubble floats to the raised edge; about 20° of tilt takes it to the edge. It is green when level, yellow at a slight tilt and red beyond about 9°. | No effect |
+| Sand | Grains run downhill and settle into 45° slopes. They move faster the steeper the tilt, and stop when the board is flat. The grains stay where they are between visits. | Scatters the grains randomly |
+| Marbles | The marbles roll downhill, bounce off the walls and knock into each other, slowing gradually. | Kicks them in random directions |
+| Water | The surface stays level as the board turns. It lags slightly and sloshes back and forth when turned quickly. Sudden movements make ripples. Laid flat, the water spreads evenly across the whole panel. | A big splash and slosh |
+| Fire | The flames always rise away from the ground, whichever way the board is turned. They are tallest when the board is upright and lowest when it is flat. | Flares up briefly |
+| Plasma | The pattern drifts downhill, faster the steeper the tilt. Spinning the board flat in the hand moves the colours round the rainbow: one full turn is one full cycle. | Changes the size of the pattern and jumps the colours |
+
+Plasma is the only display that uses the gyroscope (rotation rate). The others
+all use the accelerometer: which way is down, and how steeply the board is
+tilted.
+
+If the board has been lying flat since it was switched on, it cannot tell which
+edge is "down". Until it is tilted, Water and Fire assume the bottom edge of the
+LED grid is down.
 
 ## Gestures
+
+These work on every display.
 
 | Gesture | Effect |
 |---------|--------|
 | Tap the LED face or the back of the board | Next display |
 | Double tap (two taps within 0.4 seconds) | Previous display |
 | Shake (four sharp jolts within a second) | Stir up the current display (see table above) |
-| Lay face down for one second | Sleep (LEDs off); pick it up to wake |
+| Lay face down for one second | Fade to sleep (LEDs off); pick it up to wake |
+| Leave it alone | Move on to the next display every 30 seconds; a tap restarts the timer |
 
 A single tap takes effect 0.4 seconds later, once it is clear no second tap is
 coming. A tap only counts if the board was held still for a moment first, so
-moving, tilting or shaking it will not change the display.
-
-Displays also move on by themselves every 30 seconds. A tap resets that timer.
+moving, tilting or shaking it will not change the display. Displays fade out
+and in when they change.
 
 ### Tuning taps
 
@@ -73,9 +96,11 @@ second.
    fire showed green tips with `GRB`). The Level bubble is green when the board
    is flat. If it looks red when flat, red and green are swapped: change
    `MATRIX_COLOUR_ORDER` to `GRB`.
-2. **Face up.** Lay the board flat, LEDs facing up. The serial output should
-   show `z` near `+1.00`. If it shows `-1.00`, the board falls asleep after a
-   second. Flip `PANEL_Z_SIGN`.
+2. **Face up.** Set to `-1`, which has been checked on a real board (the IMU's
+   Z axis points into the LED face, so with `+1` the board fell asleep when
+   face up). Lay the board flat, LEDs facing up. The serial output should show
+   `z` near `+1.00`. If it shows `-1.00`, the board falls asleep after a second.
+   Flip `PANEL_Z_SIGN`.
 3. **Tilt.** On the Level display, lift one edge of the board. The bubble should
    move towards the raised edge.
    - If it moves to the lowered edge, flip the sign for that direction
