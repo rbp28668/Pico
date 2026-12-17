@@ -1,8 +1,8 @@
 // RP2350-Matrix demo: cycles through animations on the 8x8 LED matrix,
 // each one steered by tilting and turning the board.
 //
-//   Twist clockwise (quick wrist flick)   next display
-//   Twist anticlockwise                   previous display
+//   Tap the LED face or the back          next display
+//   Double tap                            previous display
 //   Shake                                 stir up the current display
 //   Lay face down for a second            sleep; pick up to wake
 //
@@ -94,6 +94,7 @@ int main() {
     absolute_time_t next = make_timeout_time_us(frameUs);
     uint64_t lastReport = time_us_64();
     int lastIndex = -1;
+    int lastTapCount = 0;
 
     while (true) {
         float accel[3] = {0, 0, 1};   // without an IMU, pretend to lie flat
@@ -112,6 +113,12 @@ int main() {
         Gesture gesture = motion.update(toPanel(accel), toPanel(gyro), config::FRAME_SECONDS);
         const MotionState& m = motion.state();
         if (gesture != Gesture::None) printf("gesture: %s\n", gestureName(gesture));
+        if (motion.lastTap().count != lastTapCount) {
+            const TapReport& t = motion.lastTap();
+            lastTapCount = t.count;
+            printf("tap-like spike: %.2f g through the face, %.2f g sideways, %.0f ms: %s\n",
+                   t.peakG, t.sidewaysG, t.seconds * 1000, tapResultName(t.result));
+        }
 
         manager.frame(m, gesture, config::FRAME_SECONDS, canvas);
         matrix.show(canvas, manager.level());

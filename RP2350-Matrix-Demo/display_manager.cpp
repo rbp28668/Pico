@@ -25,9 +25,9 @@ void DisplayManager::frame(const MotionState& m, Gesture gesture, float dt, Canv
     awake = awake < 0 ? 0 : (awake > 1 ? 1 : awake);
 
     switch (gesture) {
-        case Gesture::TwistClockwise:     change(+1); break;
-        case Gesture::TwistAnticlockwise: change(-1); break;
-        case Gesture::Shake:              displays[index]->shake(); break;
+        case Gesture::Tap:       change(+1); break;
+        case Gesture::DoubleTap: change(-1); break;
+        case Gesture::Shake:     displays[index]->shake(); break;
         default: break;
     }
 

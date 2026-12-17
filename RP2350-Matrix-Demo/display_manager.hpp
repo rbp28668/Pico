@@ -1,5 +1,5 @@
 // Chooses which display is showing: cycles through them on a timer, moves
-// on or back when the board is twisted, passes shakes to the current
+// on or back when the board is tapped, passes shakes to the current
 // display, fades between displays and sleeps while face down.
 // No Pico SDK dependencies, so this compiles on a desktop machine too.
 

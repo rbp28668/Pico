@@ -22,14 +22,30 @@ When a display starts, a row of white dots along the top edge shows its number.
 
 | Gesture | Effect |
 |---------|--------|
-| Quick clockwise twist (a wrist flick of about 45° or more, seen from the front) | Next display |
-| Quick anticlockwise twist | Previous display |
+| Tap the LED face or the back of the board | Next display |
+| Double tap (two taps within 0.4 seconds) | Previous display |
 | Shake (four sharp jolts within a second) | Stir up the current display (see table above) |
 | Lay face down for one second | Sleep (LEDs off); pick it up to wake |
 
-Displays also move on by themselves every 30 seconds. A twist resets that timer.
-Slow, deliberate turning is not treated as a twist, so the Water, Fire and
-Plasma displays can be steered without changing display.
+A single tap takes effect 0.4 seconds later, once it is clear no second tap is
+coming. A tap only counts if the board was held still for a moment first, so
+moving, tilting or shaking it will not change the display.
+
+Displays also move on by themselves every 30 seconds. A tap resets that timer.
+
+### Tuning taps
+
+The serial output prints every spike bigger than `TAP_G` and what happened to
+it, for example
+`tap-like spike: 0.41 g through the face, 0.10 g sideways, 10 ms: accepted`.
+
+| Printed | Meaning | Setting to adjust in `config.h` |
+|---------|---------|---------------------------------|
+| Nothing when you tap | Tap smaller than `TAP_G` | Lower `TAP_G` |
+| `ignored: sideways` | Too much movement across the face | Lower `TAP_Z_RATIO` |
+| `ignored: board was moving` | Board not still just before | Raise `TAP_STILL_G` or lower `TAP_STILL_SECONDS` |
+| `ignored: too long` | Lasted longer than a tap | Raise `TAP_MAX_SECONDS` or `TAP_END_G` |
+| Display changes on its own | Small bumps counted as taps | Raise `TAP_G` |
 
 ## Building
 
@@ -67,8 +83,7 @@ second.
    - If it moves at right angles to the way you tilted, swap `PANEL_X_AXIS`
      and `PANEL_Y_AXIS`, then repeat this step.
 
-Once those are right the twist directions are right too, because the gyroscope
-uses the same mapping.
+The gyroscope uses the same mapping, so it is then right too.
 
 If the motion sensor cannot be found at start-up, the matrix shows a red cross
 for two seconds. The displays then run as if the board were lying flat.
@@ -78,7 +93,7 @@ for two seconds. The displays then run as if the board were lying flat.
 | File | Purpose |
 |------|---------|
 | `config.h` | Pins, colour order, axis mapping, brightness, timing and gesture tuning |
-| `main.cpp` | Start-up and the 100 frames-per-second loop |
+| `main.cpp` | Start-up and the 200 frames-per-second loop |
 | `led_matrix.*` | Maps the canvas onto the LED string with gamma correction and a brightness limit |
 | `motion.*` | Smooths gravity, works out which way is down, and detects gestures |
 | `display.hpp`, `displays.cpp` | The six displays |

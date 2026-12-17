@@ -5,15 +5,33 @@
 
 const char* gestureName(Gesture g) {
     switch (g) {
-        case Gesture::TwistClockwise:     return "twist clockwise";
-        case Gesture::TwistAnticlockwise: return "twist anticlockwise";
-        case Gesture::Shake:              return "shake";
-        default:                          return "none";
+        case Gesture::Tap:       return "tap";
+        case Gesture::DoubleTap: return "double tap";
+        case Gesture::Shake:     return "shake";
+        default:                 return "none";
     }
+}
+
+const char* tapResultName(TapResult r) {
+    switch (r) {
+        case TapResult::Accepted: return "accepted";
+        case TapResult::TooLong:  return "ignored: too long";
+        case TapResult::Sideways: return "ignored: sideways";
+        case TapResult::NotStill: return "ignored: board was moving";
+    }
+    return "";
 }
 
 static float length(const Vec3& v) {
     return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+}
+
+static Vec3 minus(const Vec3& a, const Vec3& b) {
+    Vec3 d;
+    d.x = a.x - b.x;
+    d.y = a.y - b.y;
+    d.z = a.z - b.z;
+    return d;
 }
 
 Gesture Motion::update(const Vec3& accelG, const Vec3& gyroDps, float dt) {
@@ -21,20 +39,21 @@ Gesture Motion::update(const Vec3& accelG, const Vec3& gyroDps, float dt) {
     s.accel = accelG;
     s.gyro = gyroDps;
 
-    updateGravity(accelG, dt);
+    // Taps are judged against gravity from before this reading, and gravity
+    // is held still during a tap so the spike does not drag it about.
+    Gesture tap = gravityPrimed ? detectTap(accelG, dt) : Gesture::None;
+    if (tapPhase != TapPhase::Spike) updateGravity(accelG, dt);
     updateFaceDown(dt);
 
     // A jolt is a sudden change in the size of the measured acceleration.
-    // Turning the board does not change the size, only the direction, so
-    // this separates shaking from twisting.
+    // Turning the board does not change the size, only the direction.
     bool jolt = fabsf(length(accelG) - 1.0f) > config::SHAKE_JOLT_G;
-
-    Gesture twist = detectTwist(dt, jolt);
     Gesture shake = detectShake(jolt);
+    if (shake != Gesture::None) tapPending = false;
 
     if (s.faceDown || now < lockoutUntil) return Gesture::None;
 
-    Gesture result = shake != Gesture::None ? shake : twist;
+    Gesture result = shake != Gesture::None ? shake : tap;
     if (result != Gesture::None) {
         lockoutUntil = now + config::GESTURE_LOCKOUT_SECONDS;
         joltCount = 0;
@@ -82,49 +101,85 @@ void Motion::updateFaceDown(float dt) {
     }
 }
 
-Gesture Motion::detectTwist(float dt, bool jolt) {
-    float rate = s.gyro.z;
-    float absRate = fabsf(rate);
+void Motion::reportTap(TapResult result, float sideways) {
+    tapReport.count++;
+    tapReport.peakG = tapPeak;
+    tapReport.sidewaysG = sideways;
+    tapReport.seconds = tapTime;
+    tapReport.result = result;
+}
 
-    switch (twistPhase) {
-        case TwistPhase::Idle:
-            if (absRate < config::TWIST_START_DPS) return Gesture::None;
-            twistPhase = TwistPhase::Turning;
-            twistAngle = 0;
-            twistOffAxis = 0;
-            twistTime = 0;
-            twistJolts = 0;
-            [[fallthrough]];
+Gesture Motion::detectTap(const Vec3& a, float dt) {
+    Gesture result = Gesture::None;
 
-        case TwistPhase::Turning: {
-            twistAngle += rate * dt;
-            twistOffAxis += sqrtf(s.gyro.x * s.gyro.x + s.gyro.y * s.gyro.y) * dt;
-            twistTime += dt;
-            if (jolt) ++twistJolts;
+    // A single tap is reported once it is clear no second tap is coming.
+    if (tapPending && now - tapPendingSince > config::DOUBLE_TAP_SECONDS) {
+        tapPending = false;
+        result = Gesture::Tap;
+    }
 
-            if (twistTime > config::TWIST_MAX_SECONDS) {
-                // Too slow to be a flick: probably someone turning the
-                // board on purpose. Wait until it stops before re-arming.
-                twistPhase = TwistPhase::WaitForStill;
-                return Gesture::None;
+    switch (tapPhase) {
+        case TapPhase::Idle: {
+            Vec3 d = minus(a, s.gravity);
+            float dz = fabsf(d.z);
+            float sideways = sqrtf(d.x * d.x + d.y * d.y);
+            if (dz > config::TAP_G) {
+                tapTime = 0;
+                tapPeak = dz;
+                tapSideways = sideways;
+                if (dz <= config::TAP_Z_RATIO * sideways) {
+                    reportTap(TapResult::Sideways, sideways);
+                    tapPhase = TapPhase::WaitForStill;
+                } else if (stillTime < config::TAP_STILL_SECONDS) {
+                    reportTap(TapResult::NotStill, sideways);
+                    tapPhase = TapPhase::WaitForStill;
+                } else {
+                    tapPhase = TapPhase::Spike;
+                    tapBaseline = s.gravity;
+                }
+            } else if (length(d) < config::TAP_STILL_G) {
+                stillTime += dt;
+            } else {
+                stillTime = 0;
             }
-            if (absRate > config::TWIST_END_DPS) return Gesture::None;
-
-            twistPhase = TwistPhase::Idle;
-            float turned = fabsf(twistAngle);
-            if (turned < config::TWIST_MIN_DEGREES) return Gesture::None;
-            if (twistOffAxis > config::TWIST_OFF_AXIS_RATIO * turned) return Gesture::None;
-            if (twistJolts > 0) return Gesture::None;
-            // Panel Z points at the viewer, so a positive rate is
-            // anticlockwise as seen from the front.
-            return twistAngle > 0 ? Gesture::TwistAnticlockwise : Gesture::TwistClockwise;
+            break;
         }
 
-        case TwistPhase::WaitForStill:
-            if (absRate < config::TWIST_END_DPS) twistPhase = TwistPhase::Idle;
-            return Gesture::None;
+        case TapPhase::Spike: {
+            Vec3 d = minus(a, tapBaseline);
+            tapTime += dt;
+            if (fabsf(d.z) > tapPeak) tapPeak = fabsf(d.z);
+
+            if (length(d) < config::TAP_END_G) {
+                bool accepted = tapTime <= config::TAP_MAX_SECONDS;
+                reportTap(accepted ? TapResult::Accepted : TapResult::TooLong, tapSideways);
+                tapPhase = TapPhase::Idle;
+                stillTime = 0;
+                if (accepted) {
+                    if (tapPending) {
+                        tapPending = false;
+                        result = Gesture::DoubleTap;
+                    } else {
+                        tapPending = true;
+                        tapPendingSince = now;
+                    }
+                }
+            } else if (tapTime > config::TAP_MAX_SECONDS) {
+                // Too long for a tap: the board is being pushed or moved.
+                reportTap(TapResult::TooLong, tapSideways);
+                tapPhase = TapPhase::WaitForStill;
+            }
+            break;
+        }
+
+        case TapPhase::WaitForStill:
+            if (length(minus(a, s.gravity)) < config::TAP_STILL_G) {
+                tapPhase = TapPhase::Idle;
+                stillTime = 0;
+            }
+            break;
     }
-    return Gesture::None;
+    return result;
 }
 
 Gesture Motion::detectShake(bool jolt) {
