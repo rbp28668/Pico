@@ -1,10 +1,10 @@
 // Maps the 8x8 canvas onto the board's LED string, with gamma correction
 // and the brightness limit. The LEDs are driven by the shared
-// PicoHardware/neopixels driver, which sends each frame by DMA.
+// LedStrings/neopixels driver, which sends each frame by DMA.
 
 #pragma once
 
-#include "../PicoHardware/neopixels.h"
+#include "../LedStrings/neopixels.h"
 #include "canvas.hpp"
 
 class LedMatrix {

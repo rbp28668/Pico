@@ -83,7 +83,7 @@ for two seconds. The displays then run as if the board were lying flat.
 | `display_manager.*` | Cycling, fades, gestures and sleep |
 | `canvas.hpp` | 8x8 pixel buffer, colour helpers, random numbers |
 
-The LEDs are driven by the shared `PicoHardware/neopixels` driver (PIO plus
+The LEDs are driven by the shared `LedStrings/neopixels` driver (PIO plus
 DMA, double buffered, so sending a frame does not hold up the CPU). The motion
 sensor is read with the shared `Sensors/QMI8658` and `PicoHardware/i2c` classes. Everything except `main.cpp` and `led_matrix.*` is
 free of Pico SDK calls, so the display and gesture logic can be compiled and

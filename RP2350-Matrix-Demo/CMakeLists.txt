@@ -23,11 +23,11 @@ add_executable(RP2350MatrixDemo
         displays.cpp
         ../PicoHardware/i2c.cpp
         ../PicoHardware/dma.cpp
-        ../PicoHardware/neopixels.cpp
+        ../LedStrings/neopixels.cpp
         ../Sensors/QMI8658.cpp
         )
 
-pico_generate_pio_header(RP2350MatrixDemo ${CMAKE_CURRENT_LIST_DIR}/../PicoHardware/ws2812.pio)
+pico_generate_pio_header(RP2350MatrixDemo ${CMAKE_CURRENT_LIST_DIR}/../LedStrings/ws2812.pio)
 
 target_include_directories(RP2350MatrixDemo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 

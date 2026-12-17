@@ -8,14 +8,14 @@
 // hands it to DMA and switches to the other buffer. The buffer being sent
 // is never written to.
 //
-// Build: add ../PicoHardware/neopixels.cpp and ../PicoHardware/dma.cpp to
+// Build: add ../LedStrings/neopixels.cpp and ../PicoHardware/dma.cpp to
 // the executable, generate the PIO header with
-//   pico_generate_pio_header(<target> ${CMAKE_CURRENT_LIST_DIR}/../PicoHardware/ws2812.pio)
+//   pico_generate_pio_header(<target> ${CMAKE_CURRENT_LIST_DIR}/../LedStrings/ws2812.pio)
 // and link hardware_pio, hardware_dma and hardware_clocks.
 
 #include "pico/stdlib.h"
 #include "hardware/pio.h"
-#include "dma.h"
+#include "../PicoHardware/dma.h"
 
 class Neopixels {
 public:
