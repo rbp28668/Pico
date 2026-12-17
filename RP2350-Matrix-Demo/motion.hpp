@@ -74,8 +74,10 @@ private:
 
     MotionState s;
     bool gravityPrimed = false;
-    float now = 0;              // seconds since start
-    float lockoutUntil = 0;     // gestures ignored until this time
+    // Times are double: a float counting up in 5 ms steps stops advancing
+    // after about 36 hours, which would freeze every gesture.
+    double now = 0;             // seconds since start
+    double lockoutUntil = 0;    // gestures ignored until this time
     float faceDownTime = 0;
 
     enum class TapPhase { Idle, Spike, WaitForStill };
@@ -86,11 +88,11 @@ private:
     float tapPeak = 0;
     float tapSideways = 0;
     bool tapPending = false;    // one tap seen; waiting to see if another follows
-    float tapPendingSince = 0;
+    double tapPendingSince = 0;
     TapReport tapReport;
 
     static constexpr int MAX_JOLTS = 8;
-    float joltTimes[MAX_JOLTS] = {};
+    double joltTimes[MAX_JOLTS] = {};
     int joltCount = 0;
-    float lastJolt = -1000;
+    double lastJolt = -1000;
 };

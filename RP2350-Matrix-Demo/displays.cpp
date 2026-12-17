@@ -249,7 +249,7 @@ void WaterDisplay::frame(const MotionState& m, float dt, Canvas& c) {
     float jy = m.accel.y - m.gravity.y;
     float jolt = sqrtf(jx * jx + jy * jy);
     wave = fmaxf(wave * expf(-dt / 0.8f), fminf(1.5f, jolt * 1.5f));
-    phase += dt * 7.0f;
+    phase = fmodf(phase + dt * 7.0f, 2 * PI);   // keep small so sinf stays accurate
 
     float dc = cosf(angle), dr = sinf(angle);    // down
     float tc = -dr, tr = dc;                     // along the surface
