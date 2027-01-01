@@ -81,6 +81,9 @@ public:
    void setAddrWindow(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
    void pushColor(uint16_t color);
    void pushColors(uint16_t* colors, size_t count);
+   // True while pushColors is still sending in the background, so the caller can do
+   // other work before closeAddrWindow. The buffer must not be changed until then.
+   bool isPushing();
    void closeAddrWindow();
 
    
@@ -201,8 +204,15 @@ protected:
 
    // Comms
    SPI *_spi;
-   uint8_t _rst;
-   uint8_t _cs, _dc;
+   
+   #if TFT_USE_DMA
+   Dma dma;
+   uint16_t dmaColour = 0; // usual source of dma transfers - don't use stack.
+   #endif
+
+   uint8_t _rst;     // reset pin
+   uint8_t _cs;      // chip select (aka slave select) pin
+   uint8_t _dc;      // data or command pin
    bool is16Bit; // true if set for 16 bit transfers
    bool isData;  // true if set for data, false if command
 

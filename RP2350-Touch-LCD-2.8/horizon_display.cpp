@@ -15,59 +15,53 @@ const uint16_t COLOR_GROUND_BROWN = 0x7BE0; // more olive!
 const uint16_t COLOR_YELLOW = 0xFFE0;
 const uint16_t COLOR_WHITE = 0xFFFF;
 
-struct Point {
-    float x, y;
-};
-
+// Draws an artificial horizon as seen from the cockpit, filling the display.
+// pitch: radians, positive nose up, which moves the horizon down the screen.
+// roll: radians, positive right wing down, which tilts the horizon anticlockwise.
+// Any roll is valid, including upside down.
 void draw_artificial_horizon(float pitch, float roll, GFX& display) {
-    // 1. Pre-calculate trig for performance
-    float cos_r = cos(roll);
-    float sin_r = sin(roll);
-    float tan_r = tan(-roll); // keep horizon and pitch bars aligned.
+    const float cos_r = cosf(roll);
+    const float sin_r = sinf(roll);
 
-    // 2. Clear background to sky (Blue)
-    display.fillRect(0, 0, WIDTH, HEIGHT, COLOR_SKY_BLUE);
+    // Relative to the centre, with y down the screen, (cos_r, -sin_r) runs
+    // along the horizon and (sin_r, cos_r) points straight at the ground.
+    // A pixel is ground if it is further than this in that direction:
+    const float offset = pitch * PIXELS_PER_RADIAN;
+
     display.fillScreen(COLOR_SKY_BLUE);
-    // 3. Calculate Horizon Line
-    // Vertical displacement due to pitch
-    float dy = pitch * PIXELS_PER_RADIAN;
 
-    // Calculate Y coordinates where the horizon hits the left and right edges
-    // y = y_offset + (x_dist_from_center * tan(roll))
-    float y_left = CENTER_Y + dy + (CENTER_X * tan_r);
-    float y_right = CENTER_Y + dy - (CENTER_X * tan_r);
+    for (int y = 0; y < HEIGHT; ++y) {
+        const float needed = offset - (y - CENTER_Y) * cos_r; // ground where dx * sin_r > needed
 
-    // 4. Draw Ground (Brown)
-    // We use two triangles and a rectangle to fill the area below the horizon line
-    // This fills from the horizon line (y_left to y_right) to the bottom (320)
-    display.fillTriangle(0, y_left, 240, y_right, 0, 320, COLOR_GROUND_BROWN);
-    display.fillTriangle(240, y_right, 240, 320, 0, 320, COLOR_GROUND_BROWN);
-
-    // 5. Draw Pitch Ladder (Every 5 degrees)
-    for (int deg = -90; deg <= 90; deg += 5) {
-        if (deg == 0) continue; // Skip horizon line for ladder
-
-        float rad = deg * M_PI / 180.0f;
-        float d_pitch = (rad - pitch) * PIXELS_PER_RADIAN;
-
-        // Center of this pitch line
-        float cx = CENTER_X + d_pitch * sin_r;
-        float cy = CENTER_Y - d_pitch * cos_r;
-
-        // Line width (shorter for 5 deg, longer for 10 deg)
-        float w = (deg % 10 == 0) ? 40.0f : 20.0f;
-
-        // Calculate endpoints of the rotated line segment
-        float x1 = cx - (w / 2) * cos_r;
-        float y1 = cy - (w / 2) * sin_r;
-        float x2 = cx + (w / 2) * cos_r;
-        float y2 = cy + (w / 2) * sin_r;
-
-        display.drawLine(x1, y1, x2, y2, COLOR_WHITE);
+        int left = 0;
+        int right = WIDTH; // one past the end
+        if (fabsf(sin_r) < 1e-4f) {
+            if (needed >= 0) continue; // level, and this line is all sky
+        } else {
+            // Limit before converting, as the crossing can be far off screen.
+            float edge = std::clamp(CENTER_X + needed / sin_r, 0.0f, (float)WIDTH);
+            if (sin_r > 0) left = (int)ceilf(edge);
+            else right = (int)ceilf(edge);
+        }
+        if (right > left) display.drawFastHLine(left, y, right - left, COLOR_GROUND_BROWN);
     }
 
-    // 6. Static Aircraft Reference (Center)
-    // Fixed "W" shape or dot - does not move or rotate
+    // Pitch ladder every 5 degrees, with longer lines every 10.
+    for (int deg = -90; deg <= 90; deg += 5) {
+        if (deg == 0) continue; // the horizon itself
+
+        const float d = offset - deg * (float)M_PI / 180.0f * PIXELS_PER_RADIAN;
+        if (fabsf(d) > 220.0f) continue; // off screen at any roll
+
+        const float cx = CENTER_X + d * sin_r;
+        const float cy = CENTER_Y + d * cos_r;
+        const float half = (deg % 10 == 0) ? 20.0f : 10.0f;
+
+        display.drawLine(cx - half * cos_r, cy + half * sin_r,
+                         cx + half * cos_r, cy - half * sin_r, COLOR_WHITE);
+    }
+
+    // Fixed aircraft reference in the centre.
     display.drawLine(CENTER_X - 20, CENTER_Y, CENTER_X - 5, CENTER_Y, COLOR_YELLOW);
     display.drawLine(CENTER_X + 5, CENTER_Y, CENTER_X + 20, CENTER_Y, COLOR_YELLOW);
     display.fillRect(CENTER_X - 2, CENTER_Y - 2, 4, 4, COLOR_YELLOW);

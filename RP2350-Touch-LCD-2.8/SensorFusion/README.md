@@ -279,6 +279,7 @@ GPS measurement noise is set from the receiver's reported accuracy fields (`hori
 ## Coordinate Frames
 
 - **Body frame:** x = forward, y = right, z = down. If the QMI8658A PCB is not aligned with the body, use `Config::mountingRotation` to rotate raw readings into body frame before they enter the filter.
+- **Accelerometer sign:** readings are specific force, as the sensor gives them, so level and at rest the body-frame reading is (0, 0, -g).
 - **Navigation frame:** NED (North-East-Down). Origin at first GPS fix, or at the IMU location if no GPS is used.
 - **WGS-84 conversion:** Latitude/longitude/altitude are converted to/from local NED using meridional and prime-vertical radii of curvature at the reference latitude.
 

@@ -47,7 +47,7 @@ virtual int read16(uint16_t repeated_tx_data, uint16_t *dst, size_t len) = 0;
 // Override these to allow use as a DMA target.  Default is no dma but hardware version
 // supports DMA.
 virtual bool supportsDMA() {return false;}
-virtual uint dreq() {return 0;}
+virtual uint tx_dreq() {return 0;}
 virtual volatile void* dma_target() { return nullptr;}
 };
 
@@ -81,7 +81,7 @@ virtual int write16(const uint16_t *src, size_t len);
 virtual int read16(uint16_t repeated_tx_data, uint16_t *dst, size_t len);
 
 virtual bool supportsDMA() {return true;}
-virtual uint tx_dreq() {return SPI_DREQ_NUM(spi, true);}
+virtual uint tx_dreq() override {return SPI_DREQ_NUM(spi, true);}
 virtual volatile void* dma_target() { return &spi_get_hw(spi)->dr;}
 };
 
