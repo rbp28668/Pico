@@ -5,7 +5,8 @@
 
 #pragma once
 
-#include "display.hpp"
+#include "../MatrixAnimations/display.hpp"
+#include "motion.hpp"
 
 class DisplayManager {
 public:

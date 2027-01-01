@@ -5,7 +5,6 @@
 
 #include <stdint.h>
 #include <math.h>
-#include "config.h"
 
 struct Rgb {
     uint8_t r = 0;
@@ -60,7 +59,7 @@ inline Rgb hsv(float h, float s, float v) {
 // Logical 8x8 image. Column 0 is the left edge, row 0 the top edge.
 class Canvas {
 public:
-    static constexpr int SIZE = config::MATRIX_SIZE;
+    static constexpr int SIZE = 8;
 
     void clear(Rgb c = Rgb()) {
         for (auto& row : pixels) for (auto& p : row) p = c;
@@ -141,5 +140,5 @@ private:
     uint32_t state;
 };
 
-// One generator shared by every display; main.cpp seeds it at start-up.
+// One generator shared by every display; the project should seed it at start-up.
 Rng& rng();

@@ -25,21 +25,21 @@ pico_sdk_init()
 
 add_executable(bcd_clock)
 
-pico_generate_pio_header(bcd_clock ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio)
+pico_generate_pio_header(bcd_clock ${CMAKE_CURRENT_LIST_DIR}/../LedStrings/ws2812.pio)
 
 
 target_sources(bcd_clock PRIVATE
 main.cpp
 display.cpp
-neopixel.cpp
 adc.cpp
 adc_webapp.cpp
-dma.cpp
 index.cpp
 clock_webapp.cpp
 ntp_client.cpp
 clock.cpp
 bst.cpp
+../LedStrings/neopixels.cpp
+../PicoHardware/dma.cpp
 ../Mqtt/mqtt.cpp
 history.cpp
 history_webapp.cpp
@@ -59,6 +59,7 @@ target_link_libraries(bcd_clock PRIVATE
         pico_stdlib 
         hardware_pio
         hardware_dma
+        hardware_clocks
         hardware_adc
         pico_cyw43_arch_lwip_poll
         pico_multicore

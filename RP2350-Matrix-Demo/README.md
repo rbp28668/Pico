@@ -146,10 +146,9 @@ for two seconds. The displays then run as if the board were lying flat.
 | `config.h` | Pins, colour order, axis mapping, brightness, timing and gesture tuning |
 | `main.cpp` | Start-up and the 200 frames-per-second loop |
 | `led_matrix.*` | Maps the canvas onto the LED string with gamma correction and a brightness limit |
+| `../MatrixAnimations/` | The six displays (`display.hpp`, `displays.cpp`), the 8x8 pixel buffer, colour helpers and random numbers (`canvas.hpp`), and the motion readings the displays use (`motion_state.hpp`). Shared with other projects |
 | `motion.*` | Smooths gravity, works out which way is down, and detects gestures |
-| `display.hpp`, `displays.cpp` | The six displays |
 | `display_manager.*` | Cycling, fades, gestures and sleep |
-| `canvas.hpp` | 8x8 pixel buffer, colour helpers, random numbers |
 
 The LEDs are driven by the shared `LedStrings/neopixels` driver (PIO plus
 DMA, double buffered, so sending a frame does not hold up the CPU). The motion

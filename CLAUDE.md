@@ -55,6 +55,7 @@ Shared directories are not CMake libraries. A project lists the files it needs b
 - `PicoHardware/`: C++ wrappers for I2C, SPI, DMA and UART. Drivers take a pointer to the bus object.
 - `Sensors/`: sensor and touch controller drivers on top of `PicoHardware`, with datasheets alongside.
 - `LedStrings/`: double-buffered PIO + DMA WS2812 driver. Projects using it also call `pico_generate_pio_header` on `../LedStrings/ws2812.pio`.
+- `MatrixAnimations/`: animations for 8x8 LED matrices. Each is a `Display` that draws to a `Canvas` from a `MotionState`, which the project fills in from a motion sensor or makes up. They know nothing about LEDs, pins or sensors. `SimulatedMotion` makes up the motion on boards without a sensor, and `PanelLevels` applies gamma, brightness and a current limit. `RP2350-Matrix-Demo` and `NeoPixel` use them.
 - `Displays/`: graphics stack. `Print` → `GFX` → `TFTDisplay` (`ST_LCD/TFT_Display`) → specific ST77xx and ILI9341 controllers; `GFXcanvas1/8/16` are off-screen `GFX` targets. A driver must override `writePixel`, and should override the block operations (fills, opaque characters), since SPI traffic dominates the cost. `Displays/README.md` explains the origin/clip/offset variables and the three font types. `TFTDisplay` uses DMA (`TFT_USE_DMA`), so link `hardware_dma` and `PicoHardware/dma.cpp`, and only pass static or heap buffers to `pushColors()`. It works on either hardware SPI, but define `TFT_NO_DMA` when using `SoftwareSPI`, which does not support DMA.
 - `WebServer/`: HTTP server over raw lwIP in polling mode, described below.
 - `Mqtt/`: publish and subscribe client over lwIP's MQTT app. Link `pico_lwip_mqtt`; `mqtt.hpp` lists the `lwipopts.h` settings it needs and the message size limits. `Weather` uses it; `BcdClock` compiles it but does not use it yet.
@@ -63,7 +64,7 @@ One module has not been separated from a project yet:
 
 - SD card: `SDFat_Pico/` is a standalone test project around a Pico port of SdFat, with its own copy of `spi.*`.
 
-`Adafruit_Displays`, `ILI9341` and `ST77355` are separate standalone display ports with their own copies of the GFX and font code; `RP2350-Touch-LCD-2.8` uses `Displays/`. Some projects also keep private copies of shared-style code: `NeoPixel` has its own copy of the web server (slightly diverged), and `BcdClock`, `pixel_string` and `NeoPixel` each have their own `neopixel.*` and `dma.*`. Check the project's `CMakeLists.txt` to see which copy is compiled.
+`Adafruit_Displays`, `ILI9341` and `ST77355` are separate standalone display ports with their own copies of the GFX and font code; `RP2350-Touch-LCD-2.8` uses `Displays/`. `RP2350-Matrix` has its own WS2812 driver in `matrix.cpp` rather than using `LedStrings/`.
 
 ## WiFi project architecture
 
@@ -71,13 +72,13 @@ One module has not been separated from a project yet:
 
 Request and response objects are allocated from a per-transaction `Block` (`block_malloc`, `block_list`) using placement-style `new (block)`, and are released with the block. Don't `delete` them individually.
 
-lwIP runs in poll mode, so the main loop must keep servicing it (`server.run()`, or `cyw43_arch_poll()` as in `BcdClock` and `Weather`, which have other work to do in the loop). The loop should also call `WifiStation::run()`, which rejoins the network if the connection is lost; `NeoPixel` does not, as its private copy lacks it. `NeoPixel` and `Weather` run their LED and sensor work on core 1.
+lwIP runs in poll mode, so the main loop must keep servicing it (`server.run()`, or `cyw43_arch_poll()` in a loop of its own, as the WiFi projects do). The loop should also call `WifiStation::run()`, which rejoins the network if the connection is lost. `NeoPixel` and `Weather` run their LED and sensor work on core 1.
 
 Web pages are served from string literals in `index.cpp`. `form.html` is the editable source, but nothing in the build converts it: it has to be minified and escaped into `index.cpp` by hand (the tools used are linked in comments there).
 
 ## RP2350-Matrix and RP2350-Matrix-Demo
 
-These are two separate implementations for the same Waveshare 8x8 LED + QMI8658 IMU board, with different `Display` interfaces, gestures and LED drivers; don't mix their code.
+These are two separate implementations for the same Waveshare 8x8 LED + QMI8658 IMU board, with different `Display` interfaces, gestures and LED drivers; don't mix their code. `RP2350-Matrix-Demo`'s displays are in the shared `MatrixAnimations/`.
 
 In both, `config.h` holds all pins, IMU axis mapping and signs, colour order, brightness limits and gesture tuning. Displays work only in logical panel coordinates, so fix orientation or colour problems in `config.h` rather than in a display. Keep display and gesture code free of Pico SDK calls so it can be compiled on a desktop. The brightness and current limits protect the USB supply, as 64 LEDs at full white far exceed what it can provide.
 

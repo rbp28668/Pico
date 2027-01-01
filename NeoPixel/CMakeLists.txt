@@ -16,6 +16,8 @@ set(CMAKE_CXX_STANDARD 17)
 add_compile_definitions( 
         PICO_WIFI_SSID="$ENV{WIFI_SSID}" 
         PICO_WIFI_PASSWORD="$ENV{WIFI_PASSWORD}" 
+        # The animations need more than the default 2K. 4K is the most there is room for.
+        PICO_CORE1_STACK_SIZE=0x1000
 )
 
 # Initialize the SDK
@@ -24,23 +26,27 @@ pico_sdk_init()
 
 add_executable(neopixel)
        
-pico_generate_pio_header(neopixel ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio)
-#pico_generate_pio_header(neopixel ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio OUTPUT_DIR ${CMAKE_CURRENT_LIST_DIR}/generated)
+pico_generate_pio_header(neopixel ${CMAKE_CURRENT_LIST_DIR}/../LedStrings/ws2812.pio)
 
 target_sources(neopixel PRIVATE
 main.cpp
 neopixel.cpp
-dma.cpp
-wifi.cpp
-server.cpp
-webserver.cpp
-block_malloc.cpp
-block_list.cpp
-webapp404.cpp
+animation_action.cpp
 neopixel_webapp.cpp
 crc32.cpp
-teapot.cpp
 index.cpp
+../LedStrings/neopixels.cpp
+../MatrixAnimations/displays.cpp
+../MatrixAnimations/panel_levels.cpp
+../MatrixAnimations/simulated_motion.cpp
+../PicoHardware/dma.cpp
+../WebServer/wifi.cpp
+../WebServer/server.cpp
+../WebServer/webserver.cpp
+../WebServer/block_malloc.cpp
+../WebServer/block_list.cpp
+../WebServer/webapp404.cpp
+../WebServer/teapot.cpp
 )
 
 target_include_directories(neopixel PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -50,6 +56,7 @@ target_link_libraries(neopixel PRIVATE
         pico_stdlib
         hardware_pio 
         hardware_dma
+        hardware_clocks
         pico_cyw43_arch_lwip_poll
         pico_multicore
         #pico_cyw43_arch

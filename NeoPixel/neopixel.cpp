@@ -11,11 +11,8 @@
 
 #include "pico/stdlib.h"
 #include "pico/time.h"
-#include "hardware/clocks.h"
-
-
-#include "ws2812.pio.h"
 #include "neopixel.hpp"
+#include "animation_action.hpp"
 
 #define IS_RGBW true
 #define WS2812_PIN 7
@@ -69,7 +66,7 @@ class ColourChangeAction: public Action {
 void ColourChangeAction::tick(){
     hue = hue + increment;
     if(hue > 1.0) hue = 0;
-    uint32_t rgb = grid->hsvToRgb(hue, 1.0, value);
+    uint32_t rgb = Neopixels::hsvToRgb(hue, 1.0, value);
     grid->set(rgb, white);
 }
 
@@ -154,7 +151,7 @@ void ActionBase::readParameters(NeopixelGrid* grid, Command* cmd){
     if(hue < 0) hue = 0; else if(hue > 1) hue = 1.0f;
     if(hue2 < 0) hue2 = -1.0f; else if(hue2 > 1) hue2 = 1.0f;
     if(value < 0) value = 0; else if(value > 1) value = 1.0f;
-    if(inc < -500) inc = 500; else if(inc > 500) inc = 500;
+    if(inc < -500) inc = -500; else if(inc > 500) inc = 500;
     if(count < 0) count = 0; else if(count > 10) count = 10;
     // ignore white - will truncate anyway.
 }
@@ -178,9 +175,9 @@ void ActionBase::tick(){
 
         float v1 = sinfLookup[idx]; // range 0..1
         float v2 = 1.0f - v1;
-        uint32_t rgb = grid->hvToRgb(hue, v1*value);
+        uint32_t rgb = Neopixels::hsvToRgb(hue, 1.0f, v1*value);
         if(hue2 >= 0){
-            rgb = addRgb(rgb, grid->hvToRgb(hue2, v2*value));
+            rgb = addRgb(rgb, Neopixels::hsvToRgb(hue2, 1.0f, v2*value));
         }
         grid->setPixel(i, rgb, white);
     }
@@ -290,40 +287,17 @@ RipplesAction ripplesAction;
 SpokesAction spokesAction;
 HorizontalAction horizontalAction;
 VerticalAction verticalAction;
+AnimationAction animationAction;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 NeopixelGrid::NeopixelGrid()
-: currentAction(0)
+: leds(WS2812_PIN, PIXEL_COUNT, Neopixels::Order::GRB, IS_RGBW)
 , cycle_time(1)
 , cycle(1)
-, pio(pio0)
-, sm(0)
-, pixels(buffer)
+, currentAction(0)
 {
-
-    // Setup PIO
-    pio_sm_claim(pio, sm); // check not used by any other library in the future.
-    uint offset = pio_add_program(pio, &ws2812_program);
-    ws2812_program_init(pio, sm, offset, WS2812_PIN, 800000, IS_RGBW);
-
-    // Setup DMA for writing to pixels.
-    DmaConfig cfg = dma.getDefaultConfig();
-    cfg.bswap(false);
-    cfg.transferDataSize(DMA_SIZE_32);
-    cfg.dreq(pio_get_dreq(pio,sm,true));
-    cfg.enable(true);
-    cfg.readIncrement(true);
-    cfg.writeIncrement(false);
-    dma.configure(cfg, &pio->txf[sm], 0, 64);
-    
-   
-    // Zero the pixel buffer.
-    for(int i=0; i<PIXEL_COUNT*2; ++i){
-        buffer[i] = 0;
-    }
-
     queue_init(	&commandQueue, sizeof(Command), 16);
     initialiseCoordinates();
 
@@ -362,138 +336,16 @@ void NeopixelGrid::initialiseCoordinates(){
    
 }
 
-uint32_t NeopixelGrid::hsvToRgb(float hue, float saturation, float value){
-    float r, g, b;
-
-    if(hue > 1.0) hue = 1.0;
-    if(saturation > 1.0) saturation = 1.0;
-    if(value > 1.0) value = 1.0;
-
-    int h = (int)(hue * 6);
-    float f = hue * 6 - h;
-    float p = value * (1 - saturation);
-    float q = value * (1 - f * saturation);
-    float t = value * (1 - (1 - f) * saturation);
-
-    if (h == 0) {
-        r = value;
-        g = t;
-        b = p;
-    } else if (h == 1) {
-        r = q;
-        g = value;
-        b = p;
-    } else if (h == 2) {
-        r = p;
-        g = value;
-        b = t;
-    } else if (h == 3) {
-        r = p;
-        g = q;
-        b = value;
-    } else if (h == 4) {
-        r = t;
-        g = p;
-        b = value;
-    } else if (h <= 6) {
-        r = value;
-        g = p;
-        b = q;
-    } else {
-        assert(false);
-    }
-
-    uint32_t rgb = 
-        ((int)(r * 255) << 16) +
-        ((int)(g * 255) << 8) +
-        (int (b * 255));
-    return rgb;
-}
-
-uint32_t NeopixelGrid::hvToRgb(float hue, float value){
-    float r, g, b;
-
-    if(hue > 1.0) hue = 1.0;
-    if(value > 1.0) value = 1.0;
-
-    int h = (int)(hue * 6);
-    float f = hue * 6 - h;
-    float p = 0;
-    float q = value * (1 - f );
-    float t = value * f;
-
-    if (h == 0) {
-        r = value;
-        g = t;
-        b = p;
-    } else if (h == 1) {
-        r = q;
-        g = value;
-        b = p;
-    } else if (h == 2) {
-        r = p;
-        g = value;
-        b = t;
-    } else if (h == 3) {
-        r = p;
-        g = q;
-        b = value;
-    } else if (h == 4) {
-        r = t;
-        g = p;
-        b = value;
-    } else if (h <= 6) {
-        r = value;
-        g = p;
-        b = q;
-    } else {
-        assert(false);
-    }
-
-    uint32_t rgb = 
-        ((int)(r * 255) << 16) +
-        ((int)(g * 255) << 8) +
-        (int (b * 255));
-    return rgb;
-}
-
-
 /// @brief Sends the array of pixels to the display.
 void NeopixelGrid::send(){
-    while(dma.isBusy()){
-        ::sleep_ms(1);
-    }
-    //dma.waitForFinish();
-    dma.fromBufferNow((void*)pixels, 64);
-    
-    // Flip buffer pointer for double buffering so we don't
-    // write into the memory the DMA is writing.
-    if(pixels == buffer) {
-        pixels = buffer + PIXEL_COUNT;
-    } else {
-        pixels = buffer;
-    }
-
-    // Old implementation.
-    // for(int i=0; i<PIXEL_COUNT; ++i){
-    //     pio_sm_put_blocking(pio0, 0, pixels[i]);
-    // }
+    leds.send();
 }
 
 void NeopixelGrid::set(uint32_t rgb, uint8_t white){
-    this->colour = rgb;
-    this->white = white;
-
-    uint8_t r = (rgb & 0xFF0000)>>16;
-    uint8_t g = (rgb & 0x00FF00)>>8;
-    uint8_t b = (rgb & 0x0000FF);
-
-    uint32_t pixel = rgbw(r,g,b,white);
     for(int i=0; i<PIXEL_COUNT; ++i){
-        pixels[i] = pixel;
+        leds.setPixelRgb(i, rgb, white);
     }
     send();
-
 }
 
 /// @brief Sets an individual pixel.
@@ -501,18 +353,7 @@ void NeopixelGrid::set(uint32_t rgb, uint8_t white){
 /// @param rgb 
 /// @param white 
 void NeopixelGrid::setPixel(int idx, uint32_t rgb, uint8_t white){
-    assert(idx >= 0 && idx < PIXEL_COUNT);
-
-    uint8_t r = (rgb & 0xFF0000)>>16;
-    uint8_t g = (rgb & 0x00FF00)>>8;
-    uint8_t b = (rgb & 0x0000FF);
-
-    pixels[idx] = rgbw(r,g,b,white);
-}
-
-void NeopixelGrid::setPixelRaw(int idx, uint32_t rgbw){
-    assert(idx >= 0 && idx < PIXEL_COUNT);
-    pixels[idx] = rgbw;
+    leds.setPixelRgb(idx, rgb, white);
 }
 
 void NeopixelGrid::tick() {
@@ -563,9 +404,27 @@ void NeopixelGrid::tick() {
                currentAction = &sparkleAction;
                sparkleAction.start(this, &cmd);
                break;
+
+               case 9:  // shared matrix animation
+               currentAction = &animationAction;
+               animationAction.start(this, &cmd);
+               break;
+
+               case 10: // animation setting
+               animationAction.set((AnimationAction::Setting)cmd.params[0], (1.0f / SCALE) * (float)cmd.params[1]);
+               break;
+
+               case 11: // shake the animation
+               if(currentAction == &animationAction) animationAction.shake();
+               break;
             }
         }
     }
+    if(currentAction && currentAction->everyTick()){
+        currentAction->tick();
+        return;
+    }
+
     --cycle;
     if(cycle == 0){
         if(currentAction){
@@ -645,5 +504,29 @@ void NeopixelGrid::verticalAsync(float hue, float hue2, float value, float incre
 void NeopixelGrid::sparkleAsync(){
     Command cmd;
     cmd.code = 8;  // sparkle
+    run(&cmd);
+}
+
+void NeopixelGrid::animateAsync(int animation){
+    Command cmd;
+    cmd.code = 9;
+    cmd.params[0] = animation;
+    run(&cmd);
+}
+
+void NeopixelGrid::animationSettingAsync(int setting, float value){
+    // Largest sensible setting is an interval in seconds. Written so that NaN ends up as 0.
+    if(!(value > -3600 && value < 3600)) value = 0;
+
+    Command cmd;
+    cmd.code = 10;
+    cmd.params[0] = setting;
+    cmd.params[1] = (int32_t)(value * SCALE);
+    run(&cmd);
+}
+
+void NeopixelGrid::animationShakeAsync(){
+    Command cmd;
+    cmd.code = 11;
     run(&cmd);
 }

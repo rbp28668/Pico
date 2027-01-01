@@ -4,14 +4,15 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <time.h>
-#include "neopixel.hpp"
+#include "../LedStrings/neopixels.h"
 #include <cstdint>
 
 class LedDisplay {
 
-    Neopixels neopixels;
-
+    static constexpr unsigned int LED_PIN = 15;
     static constexpr unsigned int LENGTH = 50;
+
+    Neopixels neopixels;
     uint32_t colours[LENGTH];
     unsigned long tick;
  
@@ -22,13 +23,6 @@ class LedDisplay {
     bool rainbow;  // true if we shift colours through the string
     float delta_v;
     bool sparkle;
-
-    uint32_t convertToRaw(uint32_t rgb){
-        uint8_t r = (rgb & 0xFF0000) >> 16;
-        uint8_t g = (rgb & 0x00FF00) >> 8;
-        uint8_t b = (rgb & 0x0000FF);
-        return Neopixels::rgb(r,g,b);
-    }
 
     void shiftOut(){
         for(int i=LENGTH-1; i>=1; --i) colours[i] = colours[i-1];

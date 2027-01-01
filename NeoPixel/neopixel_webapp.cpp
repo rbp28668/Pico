@@ -1,5 +1,6 @@
 #include "neopixel_webapp.hpp"
 #include "neopixel.hpp"
+#include "animation_action.hpp"
 
 extern NeopixelGrid grid;  
 
@@ -16,11 +17,44 @@ bool NeopixelWebapp::matches(const char* verb, const char* path){
             strncmp(path,"/vertical",9) == 0 ||
             strncmp(path,"/sparkle",8) == 0 ||
             strncmp(path,"/show",5) == 0 ||
+            strcmp(path,"/animate") == 0 ||
+            strcmp(path,"/shake") == 0 ||
             false;
             ;
         if(accept) printf("Neopixel Webapp Accepting path %s\n", path);
     }
     return accept;
+}
+
+// Settings are sent before the start command, so that the animation starts with them.
+// Returns false if there's no animation of the given name.
+static bool animate(HttpRequest& request){
+    typedef AnimationAction::Setting Setting;
+    static const struct { const char* name; Setting setting; } settings[] = {
+        {"direction", Setting::DIRECTION},
+        {"strength", Setting::STRENGTH},
+        {"turn", Setting::TURN},
+        {"shake", Setting::SHAKE_INTERVAL},
+        {"brightness", Setting::BRIGHTNESS},
+    };
+
+    const char* name = 0;
+    BlockListIter<Parameter> iter = request.Parameters().iter();
+    Parameter* p;
+    while((p = iter.next()) != 0){
+        if(!p->value()) continue;
+        if(strcmp(p->name(), "name") == 0) name = p->value();
+        for(const auto& s : settings){
+            if(strcmp(p->name(), s.name) == 0) grid.animationSettingAsync((int)s.setting, p->asFloat());
+        }
+    }
+
+    if(name){
+        int animation = AnimationAction::find(name);
+        if(animation < 0) return false;
+        grid.animateAsync(animation);
+    }
+    return true;
 }
 
 void NeopixelWebapp::process( HttpRequest& request, HttpResponse& response){
@@ -34,6 +68,15 @@ void NeopixelWebapp::process( HttpRequest& request, HttpResponse& response){
     float hue = 0.0f;
     float hue2 = -1.0f;
     float count = 1.0f;
+
+    // /animate starts an animation if there's a name, and changes any settings given.
+    if(strcmp(request.path(),"/animate") == 0){
+        bool ok = animate(request);
+        response.setStatus(ok ? 200 : 400, ok ? "OK" : "Bad Request");
+        response.addHeader("Server", "PicoW");
+        response.addHeader("Access-Control-Allow-Origin","*");
+        return;
+    }
 
     BlockListIter<Parameter> iter = request.Parameters().iter();
     Parameter* p;
@@ -66,6 +109,8 @@ void NeopixelWebapp::process( HttpRequest& request, HttpResponse& response){
         grid.verticalAsync(hue, hue2, value, increment, count, w);
     } else if (strncmp(request.path(),"/sparkle",8) == 0) {
         grid.sparkleAsync();
+    } else if (strcmp(request.path(),"/shake") == 0) {
+        grid.animationShakeAsync();
     } else if (strncmp(request.path(),"/show",5) == 0)  {
         printf("Radius\n");
         int idx = 0;

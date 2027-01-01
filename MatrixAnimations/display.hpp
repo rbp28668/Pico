@@ -1,11 +1,16 @@
 // Interface for one of the animations shown on the matrix, and the
 // animations themselves.
 // No Pico SDK dependencies, so this compiles on a desktop machine too.
+//
+// To use them: add ../MatrixAnimations/displays.cpp to the executable, seed
+// rng(), then each frame pass a MotionState to the current display and send
+// the canvas it draws to the LEDs. The project does any gamma correction and
+// brightness limiting.
 
 #pragma once
 
 #include "canvas.hpp"
-#include "motion.hpp"
+#include "motion_state.hpp"
 
 class Display {
 public:
@@ -24,7 +29,7 @@ public:
 };
 
 // Spirit level: a bubble that drifts to the raised side. Also the quickest
-// way to check the IMU axis settings in config.h.
+// way to check a project's motion sensor axis settings.
 class LevelDisplay : public Display {
 public:
     const char* name() const override { return "level"; }
@@ -117,4 +122,25 @@ private:
     float time = 0;
     float hueShift = 0;
     float zoom = 0.7f;
+};
+
+// Conway's Game of Life, with the edges joined up. Cells fade as they age,
+// and it starts again when everything dies or stops changing. The picture is
+// drawn with its bottom row towards the ground, to the nearest quarter turn.
+class LifeDisplay : public Display {
+public:
+    const char* name() const override { return "life"; }
+    void start() override;
+    void frame(const MotionState& motion, float dt, Canvas& canvas) override;
+    void shake() override;
+
+private:
+    static constexpr int SIZE = Canvas::SIZE;
+    bool alive[SIZE][SIZE];
+    uint8_t age[SIZE][SIZE];     // steps since birth
+    float stepTimer = 0;
+    int staleSteps = 0;
+    void reseed();
+    void step();
+    int neighbours(int col, int row) const;
 };

@@ -20,7 +20,7 @@ add_executable(RP2350MatrixDemo
         led_matrix.cpp
         motion.cpp
         display_manager.cpp
-        displays.cpp
+        ../MatrixAnimations/displays.cpp
         ../PicoHardware/i2c.cpp
         ../PicoHardware/dma.cpp
         ../LedStrings/neopixels.cpp
