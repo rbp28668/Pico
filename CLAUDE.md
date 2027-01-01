@@ -6,13 +6,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A monorepo of C++17 projects for Raspberry Pi Pico-family and similar boards (Pico, Pico W, Pico 2, Pico 2 W and others) using the RP2040 or RP2350.
 
-The aim is a range of reusable C++ modules for the RPi hardware, sensors, displays, SD cards and so on, plus utilities such as MQTT and a built-in web server. Projects (LED animations, R/C telemetry, weather stations, whatever) are then built from those modules. So when working on a project, use the existing shared modules where they fit, and put generally useful drivers and utilities in a shared directory rather than in the project. Shared modules should not assume a particular board or chip: pass pins and bus objects in from the project.
+The aim is a range of reusable C++ modules for the RPi hardware, sensors, displays, SD cards and so on, plus utilities such as MQTT and a built-in web server. Projects (LED animations, R/C telemetry, weather stations, whatever) are then built from those modules.
 
-There is no top-level CMake build: each project directory has its own `CMakeLists.txt` and is configured on its own.
+### Design model: light projects, reusable classes
+
+Projects should be lightweight and lean heavily on the component libraries. Work to this split:
+
+- **A project** holds what is specific to it: pin and board configuration, creating and connecting the component objects, and its own application behaviour.
+- **A component class** holds everything reusable: device drivers, protocols, rendering, networking and other utilities. It should not assume a particular project, board or chip; pins, bus objects and settings are passed in by the project.
+
+When a project needs something reusable, look for an existing component first, and extend it if it nearly fits. Otherwise write a new class in a shared directory rather than in the project. Don't copy component code into a project. Several older projects predate this model and keep private copies (see "Shared code"); treat those as candidates for moving to the shared versions, not as a pattern to follow.
 
 ## Building
 
-Builds are done in WSL/Linux with the Pico SDK (2.1.1 or later for the RP2350 projects), an Arm toolchain, CMake and Ninja. From the repository root:
+There is no top-level CMake build: each project directory has its own `CMakeLists.txt` and is configured on its own. Builds are done in WSL/Linux with the Pico SDK (2.1.1 or later for the RP2350 projects), an Arm toolchain, CMake and Ninja. From the repository root:
 
 ```sh
 export PICO_SDK_PATH=$HOME/pico-sdk
