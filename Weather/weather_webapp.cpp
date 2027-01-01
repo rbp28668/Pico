@@ -1,4 +1,3 @@
-#include <sstream>
 #include "weather_webapp.hpp"
 #include "letterbox.hpp"
 
@@ -28,19 +27,9 @@ void WeatherWebapp::process( HttpRequest& request, HttpResponse& response){
         
     }
 
-    std::ostringstream os;
-    os << "{";
-    os << "\"pressure\" : " << letterbox.pressure << ",";
-    os << "\"humidity\" : " << letterbox.humidity << ",";
-    os << "\"lux\" : "      << letterbox.lux << ",";
-    os << "\"temperature\" : " << letterbox.primaryTemp << ",";
-    os << "\"temp2\" : "    << letterbox.temp2 << ",";
-    os << "\"temp3\" : "    << letterbox.temp3 ;
-    os << "}";
-
     response.setStatus(200,"OK");
     response.addHeader("Server", "PicoW");
     response.addHeader("Content-Type", "application/json");
     response.addHeader("Access-Control-Allow-Origin","*");
-    response.setBody(os.str().c_str());
+    response.setBody(letterbox.json().c_str());
 }

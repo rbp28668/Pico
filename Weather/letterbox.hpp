@@ -1,5 +1,11 @@
-//#include "pico/stdlib.h"
+#ifndef LETTERBOX_HPP
+#define LETTERBOX_HPP
 
+#include <atomic>
+#include <cstdint>
+#include <string>
+
+// Latest readings, written by core 1 and read by core 0.
 struct Letterbox {
 
     // mcp9808
@@ -16,7 +22,12 @@ struct Letterbox {
     // gy30
     float lux;
 
-    //absolute_time_t readingTime;
+    // Number of complete sets of readings taken. Zero means there are none yet.
+    std::atomic<uint32_t> samples;
+
+    std::string json() const;
  };
 
  extern Letterbox letterbox;
+
+#endif

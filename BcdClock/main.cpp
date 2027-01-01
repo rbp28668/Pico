@@ -100,6 +100,11 @@ int main()
                 int ntpDelay = 0;
                 while (true)
                 {
+                    if (station.run())
+                    {
+                        mdns_resp_announce(netif_default); // back again
+                    }
+
                     if (ntp.getState() == NtpClient::State::INVALID_DNS)
                     {
                         ntp.bind(NtpClient::DEFAULT_SERVER);

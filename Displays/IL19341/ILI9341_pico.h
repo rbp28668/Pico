@@ -51,9 +51,9 @@
 
 #include <stdint.h>
 #include "pico/stdlib.h"
-#include "../PicoHardware/spi.h"
-#include "TFT_Display.h"
-#include "fonts.h"
+#include "../../PicoHardware/spi.h"
+#include "../ST_LCD/TFT_Display.h"
+#include "../fonts.h"
 
 
 

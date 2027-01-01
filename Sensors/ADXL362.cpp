@@ -17,7 +17,6 @@
 
 #include "pico/stdlib.h"
 #include "ADXL362.h"
-#include "spi.h"
 
 //#define ADXL362_DEBUG
 

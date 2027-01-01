@@ -78,6 +78,8 @@ extern void run_weather() {
         state = !state;
         //gpio_put(LED_PIN, state ? 1 : 0);
 
+        letterbox.samples = letterbox.samples + 1; // now complete
+
         printf("TICK: end\n");
         ::sleep_ms(1000);
        } 

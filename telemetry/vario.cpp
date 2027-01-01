@@ -2,8 +2,8 @@
 #include "pico/stdlib.h"
 #include "vario.h"
 #include "telemetry.h"
-#include "bmp085.h"
-#include "ADXL362.h"
+#include "../Sensors/bmp085.h"
+#include "../Sensors/ADXL362.h"
 
 const uint LED_PIN = 25;
 const uint SDA_PIN = 20;
@@ -14,7 +14,7 @@ const uint MOSI_PIN = 15;
 const uint ADXL_CS_PIN = 13;
 
 float mean(float* data, int npoints){
-    float total;
+    float total = 0;
     for(int i=0; i<npoints; ++i){
         total += data[i];
     }
@@ -87,7 +87,7 @@ extern "C" int main() {
 
     // Initialise array by taking multiple samples over a short-ish period of time.
     for(int i=0; i<SIZE; ++i){
-        float t = (float) time_us_64() / 1000000.0f; // time in seconds;
+        uint64_t t = time_us_64(); // time in microseconds
         float alt = bmp085.readAltitude(); // in metres
         time[i] = t;
         height[i] = alt;
@@ -97,14 +97,14 @@ extern "C" int main() {
     // Set start height as mean of those samples.
     float start_height = mean(height, SIZE);
 
-    SPI spi(spi1, MISO_PIN, SCK_PIN, MOSI_PIN, 100*1000);
+    HardwareSPI spi(spi1, MISO_PIN, SCK_PIN, MOSI_PIN, 100*1000);
     ADXL362 g_sensor(&spi);
     g_sensor.begin(ADXL_CS_PIN);
     g_sensor.setSensitivity(8);  // -> 4mG per unit
 
 
     while (1) {
-        uint64_t t = time_us_64(); // time in seconds;
+        uint64_t t = time_us_64(); // time in microseconds
         float alt = bmp085.readAltitude(); // in metres
         float temp = bmp085.readTemperature(); // degrees C
         

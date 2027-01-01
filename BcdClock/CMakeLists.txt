@@ -40,7 +40,7 @@ clock_webapp.cpp
 ntp_client.cpp
 clock.cpp
 bst.cpp
-mqtt.cpp
+../Mqtt/mqtt.cpp
 history.cpp
 history_webapp.cpp
 ../WebServer/wifi.cpp
@@ -63,6 +63,7 @@ target_link_libraries(bcd_clock PRIVATE
         pico_cyw43_arch_lwip_poll
         pico_multicore
         pico_lwip_mdns
+        pico_lwip_mqtt
 )
 
 # enable usb output, disable uart output

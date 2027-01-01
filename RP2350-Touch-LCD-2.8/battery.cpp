@@ -28,13 +28,13 @@ void Battery::sort(uint16_t *data, uint16_t size)
 
 uint16_t Battery::average_filter(uint16_t *samples)
 {
-    uint16_t out;
+    uint32_t total = 0; // leaves out the lowest and highest samples
     sort(samples, BATTERY_ADC_SIZE);
     for (int i = 1; i < BATTERY_ADC_SIZE - 1; i++)
     {
-        out += samples[i] / (BATTERY_ADC_SIZE - 2);
+        total += samples[i];
     }
-    return out;
+    return total / (BATTERY_ADC_SIZE - 2);
 }
 
 uint16_t Battery::read_raw(void)

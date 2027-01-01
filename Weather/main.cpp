@@ -3,12 +3,15 @@ extern "C" {
 #include <cyw43.h>
 }
 #include "pico/multicore.h"
+#include "pico/unique_id.h"
+#include "../Mqtt/mqtt.hpp"
 #include "../WebServer/wifi.hpp"
 #include "../WebServer/server.hpp"
 #include "../WebServer/webserver.hpp"
 #include "../WebServer/teapot.hpp"
 #include "index.hpp"
 #include "weather_webapp.hpp"
+#include "weather_publisher.hpp"
 
 WifiStation station;
 Webserver webserver;
@@ -42,6 +45,14 @@ int main() {
     printf("Starting data acquisition\n");
     multicore_launch_core1(run_weather);
 
+    // Each board needs its own MQTT client name.
+    char name[5 + 2 * PICO_UNIQUE_BOARD_ID_SIZE_BYTES + 1] = "pico-";
+    pico_get_unique_board_id_string(name + 5, sizeof(name) - 5);
+    static MqttClient mqtt(name);
+    mqtt.setCredentials(WEATHER_MQTT_USER, WEATHER_MQTT_PASSWORD);
+    const char* topic = WEATHER_MQTT_TOPIC;
+    WeatherPublisher publisher(mqtt, *topic ? topic : "weather");
+
     const char* ssid = PICO_WIFI_SSID;
     const char* password = PICO_WIFI_PASSWORD;
     while(true) {
@@ -53,7 +64,13 @@ int main() {
 
             TcpServer server(&webserver);
             if(server.open(80)){
-                 server.run();
+                if(*WEATHER_MQTT_HOST) mqtt.begin(WEATHER_MQTT_HOST);
+                while(true) {
+                    cyw43_arch_poll();
+                    station.run();
+                    mqtt.run();
+                    publisher.run();
+                }
             }
             server.close();
         }

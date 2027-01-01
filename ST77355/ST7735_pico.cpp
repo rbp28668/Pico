@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <cstdlib>
 #include <cstdint>
+#include "pico/stdlib.h"
 #include "hardware/gpio.h"
 
 
