@@ -71,7 +71,7 @@ One module has not been separated from a project yet:
 
 Request and response objects are allocated from a per-transaction `Block` (`block_malloc`, `block_list`) using placement-style `new (block)`, and are released with the block. Don't `delete` them individually.
 
-lwIP runs in poll mode, so the main loop must keep servicing it (`server.run()`, or `cyw43_arch_poll()` as in `BcdClock` and `Weather`, which have other work to do in the loop). `NeoPixel` and `Weather` run their LED and sensor work on core 1.
+lwIP runs in poll mode, so the main loop must keep servicing it (`server.run()`, or `cyw43_arch_poll()` as in `BcdClock` and `Weather`, which have other work to do in the loop). The loop should also call `WifiStation::run()`, which rejoins the network if the connection is lost; `NeoPixel` does not, as its private copy lacks it. `NeoPixel` and `Weather` run their LED and sensor work on core 1.
 
 Web pages are served from string literals in `index.cpp`. `form.html` is the editable source, but nothing in the build converts it: it has to be minified and escaped into `index.cpp` by hand (the tools used are linked in comments there).
 

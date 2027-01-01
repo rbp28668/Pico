@@ -67,6 +67,7 @@ int main() {
                 if(*WEATHER_MQTT_HOST) mqtt.begin(WEATHER_MQTT_HOST);
                 while(true) {
                     cyw43_arch_poll();
+                    station.run();
                     mqtt.run();
                     publisher.run();
                 }

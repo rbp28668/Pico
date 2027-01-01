@@ -80,6 +80,11 @@ int main()
                 absolute_time_t next = get_absolute_time();
                 while (true)
                 {
+                    if (station.run())
+                    {
+                        mdns_resp_announce(netif_default); // back again
+                    }
+
 
                     display.update();
 
