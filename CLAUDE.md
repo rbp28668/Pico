@@ -22,15 +22,15 @@ When a project needs something reusable, look for an existing component first, a
 There is no top-level CMake build: each project directory has its own `CMakeLists.txt` and is configured on its own. Builds are done in WSL/Linux with the Pico SDK (2.1.1 or later for the RP2350 projects), an Arm toolchain, CMake and Ninja. From the repository root:
 
 ```sh
-export PICO_SDK_PATH=$HOME/pico-sdk
-export CXXFLAGS="-include stdint.h"   # only needed with host GCC 15+, see below
+export PICO_SDK_PATH=$HOME/pico/pico-sdk
 cmake -S <Project> -B <Project>/build -G Ninja
 cmake --build <Project>/build
 ```
 
 The resulting `.uf2` in the build directory is copied to the board's BOOTSEL drive. It is named after the CMake target, not the directory (e.g. `RP2350-Touch-LCD-2.8` builds `RPTouch28.uf2`).
 
-- **pioasm and host GCC 15+**: SDK 2.1.1's `pioasm` fails with `'uint8_t' does not name a type`, which affects every project using PIO. Set `CXXFLAGS` as above before configuring, and delete the build directory first if it was already configured.
+- **SDK path**: `PICO_SDK_PATH` is set in the WSL `.bashrc`, which only interactive shells read. Scripted builds (`wsl -e bash -lc '...'`) must export it themselves.
+- **pioasm and host GCC 15+**: SDK 2.1.1's `pioasm` fails with `'uint8_t' does not name a type`, which affects every project using PIO. If that happens, delete the build directory and run `export CXXFLAGS="-include stdint.h"` before configuring. It isn't needed with SDK 2.3.1 and GCC 13.
 - **WiFi projects** (`BcdClock`, `Weather`, `pixel_string`, `NeoPixel`) read `WIFI_SSID` and `WIFI_PASSWORD` from the environment **at configure time** and compile them in. If they are unset, the build still succeeds with empty credentials; re-run CMake after changing them.
 - **Board selection** is set in each `CMakeLists.txt`: `pico_w` for the WiFi projects, `PICO_PLATFORM rp2350` with `pico2` for the `RP2350-*` projects.
 - **Serial output** is over USB for most projects, but over UART for `BcdClock` and `NeoPixel`.
@@ -54,7 +54,7 @@ Shared directories are not CMake libraries. A project lists the files it needs b
 - `PicoHardware/`: C++ wrappers for I2C, SPI, DMA and UART. Drivers take a pointer to the bus object.
 - `Sensors/`: sensor and touch controller drivers on top of `PicoHardware`, with datasheets alongside.
 - `LedStrings/`: double-buffered PIO + DMA WS2812 driver. Projects using it also call `pico_generate_pio_header` on `../LedStrings/ws2812.pio`.
-- `Displays/`: graphics stack. `Print` → `GFX` → `TFTDisplay` (`ST_LCD/TFT_Display`) → specific ST77xx and ILI9341 controllers; `GFXcanvas1/8/16` are off-screen `GFX` targets. A driver must override `writePixel`, and should override the block operations (fills, opaque characters), since SPI traffic dominates the cost. `Displays/README.md` explains the origin/clip/offset variables and the three font types.
+- `Displays/`: graphics stack. `Print` → `GFX` → `TFTDisplay` (`ST_LCD/TFT_Display`) → specific ST77xx and ILI9341 controllers; `GFXcanvas1/8/16` are off-screen `GFX` targets. A driver must override `writePixel`, and should override the block operations (fills, opaque characters), since SPI traffic dominates the cost. `Displays/README.md` explains the origin/clip/offset variables and the three font types. `TFTDisplay` uses DMA (`TFT_USE_DMA`), so link `hardware_dma` and `PicoHardware/dma.cpp`, and only pass static or heap buffers to `pushColors()`. It works on either hardware SPI, but define `TFT_NO_DMA` when using `SoftwareSPI`, which does not support DMA.
 - `WebServer/`: HTTP server over raw lwIP in polling mode, described below.
 
 Two modules have not been separated from a project yet:
@@ -82,11 +82,15 @@ In both, `config.h` holds all pins, IMU axis mapping and signs, colour order, br
 
 The README in each directory covers gestures, tap tuning and the on-board axis checks.
 
-## Known stale builds
+## Projects that don't currently build
 
-- `Displays/CMakeLists.txt` lists driver files at paths they have since moved from (now under `ST_LCD/` and `IL19341/`).
-- `telemetry/CMakeLists.txt` lists `i2c.cpp` and `spi.cpp`, which are not in that directory (the shared versions are in `PicoHardware/`).
-- `RP2350-Touch-Demo/libraries/no-OS-FatFS-SD-SDIO-SPI-RPi-Pico` is committed as a submodule reference with no `.gitmodules`, so it is empty in a fresh clone.
+With SDK 2.3.1, these fail and the other projects all build:
+
+- `Displays`: `CMakeLists.txt` lists driver files at paths they have since moved from (now under `ST_LCD/` and `IL19341/`).
+- `telemetry`: `CMakeLists.txt` lists `i2c.cpp` and `spi.cpp`, which are not in that directory (the shared versions are in `PicoHardware/`).
+- `ST77355`: `sleep_ms` is undeclared in `ST7735_pico.cpp`.
+- `Adafruit_Displays`: `sleep_ms` is undeclared in `ILI9341_pico.cpp`, and `main.cpp` uses `drawString` and `Arial_18`, which its GFX copy doesn't provide.
+- `RP2350-Touch-Demo`: `libraries/no-OS-FatFS-SD-SDIO-SPI-RPi-Pico` is committed as a submodule reference with no `.gitmodules`, so it is empty in a fresh clone.
 
 ## Vendored code
 
