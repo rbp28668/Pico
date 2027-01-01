@@ -11,11 +11,14 @@ namespace sf {
 namespace QMI_REG {
     constexpr uint8_t WHO_AM_I    = 0x00;
     constexpr uint8_t REVISION_ID = 0x01;
+    constexpr uint8_t CTRL1       = 0x02;
     constexpr uint8_t CTRL2       = 0x03;
     constexpr uint8_t CTRL3       = 0x04;
     constexpr uint8_t CTRL5       = 0x06;
     constexpr uint8_t CTRL7       = 0x08;
+    constexpr uint8_t CTRL8       = 0x09;
     constexpr uint8_t CTRL9       = 0x0A;
+    constexpr uint8_t CAL1_L      = 0x0B;
     constexpr uint8_t STATUSINT   = 0x2D;
     constexpr uint8_t TIMESTAMP_L = 0x30;
     constexpr uint8_t TEMP_L      = 0x33;
@@ -94,6 +97,16 @@ public:
         if (!hal_.readRegister(addr_, QMI_REG::WHO_AM_I, &id) || id != CHIP_ID)
             return false;
 
+        // Address auto-increment (needed for burst reads), little-endian data
+        if (!hal_.writeRegister(addr_, QMI_REG::CTRL1, 0x40)) return false;
+
+        // Sensors off while they are being configured
+        if (!hal_.writeRegister(addr_, QMI_REG::CTRL7, 0x00)) return false;
+
+        // Datasheet 13.2.1: needed for sample locking to be reliable over I2C.
+        // Not fatal if it fails, as at worst the odd sample is inconsistent.
+        disableClockGating();
+
         uint8_t ctrl2 = static_cast<uint8_t>(aScale) | static_cast<uint8_t>(aOdr);
         if (!hal_.writeRegister(addr_, QMI_REG::CTRL2, ctrl2)) return false;
 
@@ -117,7 +130,7 @@ public:
 
     bool dataReady() const {
         uint8_t s = 0;
-        hal_.readRegister(addr_, QMI_REG::STATUSINT, &s);
+        if (!hal_.readRegister(addr_, QMI_REG::STATUSINT, &s)) return false;
         return (s & 0x01) != 0;
     }
 
@@ -170,6 +183,26 @@ public:
     }
 
 private:
+    bool disableClockGating() {
+        // Report command completion in STATUSINT bit 7 rather than on INT1
+        if (!hal_.writeRegister(addr_, QMI_REG::CTRL8, 0x80)) return false;
+        if (!hal_.writeRegister(addr_, QMI_REG::CAL1_L, 0x01)) return false;
+        if (!hal_.writeRegister(addr_, QMI_REG::CTRL9, 0x12)) return false;
+        bool done = waitCommandDone(true);
+        if (!hal_.writeRegister(addr_, QMI_REG::CTRL9, 0x00)) return false;   // acknowledge
+        return waitCommandDone(false) && done;
+    }
+
+    bool waitCommandDone(bool wanted) {
+        uint32_t start = hal_.millis();
+        do {
+            uint8_t s = 0;
+            if (hal_.readRegister(addr_, QMI_REG::STATUSINT, &s)
+                && ((s & 0x80) != 0) == wanted) return true;
+        } while (hal_.millis() - start < 20);
+        return false;
+    }
+
     HalInterface& hal_;
     uint8_t addr_;
     float accelSens_ = 4096.0f;

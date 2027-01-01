@@ -100,7 +100,7 @@ int main(int argc, char **argv)
     LcdBrightness backlight(LCD_BL);
     backlight.set(100);
 
-    I2C i2c(i2c1, DEV_SDA, DEV_SCL);
+    I2C i2c(i2c1, DEV_SDA, DEV_SCL, 400 * 1000); // fast enough to read every IMU sample
     QMI8658 imu(&i2c, QMI8658_DEVICE_ADDR);
     imu.reset();
 
@@ -117,6 +117,7 @@ int main(int argc, char **argv)
         draw(battery, touch, display);
         set_brightness(battery, touch, backlight, display);
         horizon(battery, i2c, display);
+        imu.reset(); // horizon uses its own IMU settings
     }
     return 0;
 }
@@ -243,24 +244,22 @@ public:
 
     virtual bool writeRegister(uint8_t devAddr, uint8_t reg, uint8_t value)
     {
-        _i2c->write(devAddr, &reg, 1, true);
-        _i2c->write(devAddr, &value, 1, false);
-        return true;
+        // Register and value must go in a single I2C write.
+        uint8_t buffer[2] = {reg, value};
+        return _i2c->write(devAddr, buffer, 2, false) == 2;
     }
 
     virtual bool readRegister(uint8_t devAddr, uint8_t reg, uint8_t *value)
     {
-        _i2c->write(devAddr, &reg, 1, true);
-        _i2c->read(devAddr, value, 1, false);
-        return true;
+        return burstRead(devAddr, reg, value, 1);
     }
 
     virtual bool burstRead(uint8_t devAddr, uint8_t startReg,
                            uint8_t *buffer, uint8_t length)
     {
-        _i2c->write(devAddr, &startReg, 1, true);
-        _i2c->read(devAddr, buffer, length, false);
-        return true;
+        if (_i2c->write(devAddr, &startReg, 1, true) != 1)
+            return false;
+        return _i2c->read(devAddr, buffer, length, false) == length;
     }
 
     // Monotonic millisecond timestamp
@@ -271,57 +270,85 @@ public:
     }
 };
 
+// Settings for the horizon on this board. It is used standing upright, like an
+// instrument panel, with the viewer looking forward through the screen.
+sf::Config horizon_config()
+{
+    sf::Config cfg;
+
+    // The sensor's x axis points down the screen, y to the left and z out of the
+    // back (forward). This rotates those to x forward, y right, z down.
+    const float HALF_SQRT2 = 0.70710678f;
+    cfg.mountingRotation = sf::Quaternion(0, HALF_SQRT2, 0, HALF_SQRT2);
+
+    // A rate at which every sample can be read and processed.
+    cfg.accelOdr = sf::AccelODR::Hz224;
+    cfg.gyroOdr = sf::GyroODR::Hz224;
+    cfg.lpfMode = sf::LPFMode::BW_13_37;
+    cfg.calibrationSamples = 224; // 1 second
+
+    // There is no GPS or airspeed, so the velocity estimate can't be used.
+    cfg.mekf.centripetalCompensation = false;
+
+    // Allow for hand movement, which is much larger than the sensor's own noise.
+    cfg.mekf.accelNoiseDensity = 0.05f;
+    return cfg;
+}
+
 void horizon(Battery &battery, I2C &i2c, ST7789T3_pico &display)
 {
+    const float RAD_TO_DEG = 57.29578f;
+
     display.fillScreen(0x001F); // Blue
+    display.setTextColor(GFX::color565(GFX::WHITE));
+    display.setCursor(10, 30);
 
-    GFX& disp = canvas;
+    // Static as the filter is too big for the stack. init() restarts it each time.
+    static Hal hal(&i2c);
+    static sf::SensorFusion sf(hal, QMI8658_SECONDARY_I2C);
 
+    if (!sf.init(horizon_config()))
+    {
+        display.print("IMU not found");
+        while (battery.get_key_level())
+            ;
+        wait_released(battery);
+        return;
+    }
+
+    display.print("Hold still...");
+    while (sf.isCalibrating() && battery.get_key_level())
+    {
+        sf.processImu();
+    }
+
+    GFX &disp = canvas;
     disp.setTextColor(GFX::color565(GFX::WHITE));
-
-    Hal hal(&i2c);
-    sf::SensorFusion sf(hal, QMI8658_SECONDARY_I2C);
 
     while (battery.get_key_level())
     {
-        sf.processImu();
         // TODO -  airspeed
         // TODO - GPS
         // TODO - baro
-        if (!sf.isCalibrating())
+        sf::Vec3 att = sf.output().euler; // roll, pitch, yaw
+
+        draw_artificial_horizon(att.y, att.x, disp);
+        disp.setCursor(10, 30);
+        disp.print(att.x * RAD_TO_DEG);
+        disp.setCursor(80, 30);
+        disp.print(att.y * RAD_TO_DEG);
+        disp.setCursor(150, 30);
+        disp.print(att.z * RAD_TO_DEG);
+
+        display.setAddrWindow(0, 0, 239, 319);
+        display.pushColors(canvas_buffer, 240 * 320);
+
+        // Sending a frame takes about 50ms, so keep up with the IMU meanwhile.
+        do
         {
-            auto output = sf.output();
-            auto att = output.euler; // roll, pitch, yaw
-            float roll = att.x;
-            float pitch = att.y;
-            float yaw = att.z;
-
-
-            // auto imu = sf.lastImuSample();
-            // // x -> -ve down, +ve up
-            // // y -> +ve rolled left, -ve rolled right
-            // // z -> -ve pitched down +ve , pitched up
-  
-            // float x = -imu.accel.x;
-            // float y = -imu.accel.y;
-            // roll = atan2f(y,x);
-            // pitch = 0;
-              
-            draw_artificial_horizon( pitch, roll, disp); 
-            disp.setCursor(10, 30);
-            disp.print(roll);
-            disp.setCursor(80, 30);
-            disp.print(pitch);
-            disp.setCursor(150, 30);
-            disp.print(yaw);
-
-
-            display.setAddrWindow(0,0,240,320);
-            display.pushColors(canvas_buffer, 240 * 320);
-            display.closeAddrWindow();
-
-            //sleep_ms(100);
-        }
+            sf.processImu();
+        } while (display.isPushing());
+        display.closeAddrWindow();
     }
     wait_released(battery);
 }

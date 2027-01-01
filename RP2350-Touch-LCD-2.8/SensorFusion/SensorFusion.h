@@ -92,6 +92,7 @@ namespace sf
             calibCount_ = 0;
             calibAccel_ = {};
             calibGyro_ = {};
+            firstTs_ = true;
             return true;
         }
 

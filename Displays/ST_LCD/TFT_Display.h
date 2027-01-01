@@ -81,6 +81,9 @@ public:
    void setAddrWindow(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
    void pushColor(uint16_t color);
    void pushColors(uint16_t* colors, size_t count);
+   // True while pushColors is still sending in the background, so the caller can do
+   // other work before closeAddrWindow. The buffer must not be changed until then.
+   bool isPushing();
    void closeAddrWindow();
 
    

@@ -780,6 +780,15 @@ void TFTDisplay::pushColors(uint16_t* colors, size_t count)
 
 }
 
+bool TFTDisplay::isPushing()
+{
+	#if TFT_USE_DMA
+	return dma.isBusy();
+	#else
+	return false; // pushColors has already sent everything
+	#endif
+}
+
 void TFTDisplay::closeAddrWindow()
 {
 	#if TFT_USE_DMA

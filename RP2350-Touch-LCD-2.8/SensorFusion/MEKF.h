@@ -15,6 +15,10 @@ namespace sf {
 // Designed for glider flight: adaptive gravity-update noise scaling,
 // centripetal acceleration compensation for coordinated turns,
 // airspeed fusion, total-energy variometer, and load-factor output.
+//
+// Body axes are x forward, y right, z down and the navigation frame is NED.
+// An accelerometer measures specific force (acceleration minus gravity), so
+// at rest and level it reads (0, 0, -g) in these axes.
 
 class MEKF {
 public:
@@ -56,6 +60,7 @@ public:
         cfg_ = cfg;
         odr_ = odrHz;
 
+        pos_ = vel_ = accelBias_ = Vec3{};
         buildProcessNoise(1.0f / odrHz);
         buildAccelR();
         resetCovariance();
@@ -65,8 +70,8 @@ public:
 
     void initAttitudeFromAccel(const Vec3& accel) {
         float ax = accel.x, ay = accel.y, az = accel.z;
-        float pitch = std::atan2(-ax, std::sqrt(ay * ay + az * az));
-        float roll  = std::atan2(ay, az);
+        float pitch = std::atan2(ax, std::sqrt(ay * ay + az * az));
+        float roll  = std::atan2(-ay, -az);
         q_ = Quaternion::fromEuler(roll, pitch, 0.0f);
     }
 
@@ -84,7 +89,7 @@ public:
         q_.normalize();
 
         Vec3 aNav = q_.rotate(ab);
-        aNav.z -= GRAVITY;
+        aNav.z += GRAVITY;
 
         pos_ += vel_ * dt + aNav * (0.5f * dt * dt);
         vel_ += aNav * dt;
@@ -118,8 +123,8 @@ public:
     // ---- Accelerometer gravity-reference update (adaptive R) ---------------
 
     void updateGravity(const Vec3& accelRaw) {
-        Vec3 gNav(0.0f, 0.0f, GRAVITY);
-        Vec3 gExpected = q_.rotateInverse(gNav);
+        Vec3 restNav(0.0f, 0.0f, -GRAVITY);   // specific force at rest
+        Vec3 gExpected = q_.rotateInverse(restNav);
 
         Vec3 accelCorrected = accelRaw;
         if (cfg_.centripetalCompensation) {
@@ -340,7 +345,7 @@ public:
         if (spd < 2.0f) return verticalSpeed();
         Vec3 vUnit = vel_ / spd;
         Vec3 aNav = q_.rotate(lastAccelRaw_ - accelBias_);
-        aNav.z -= GRAVITY;
+        aNav.z += GRAVITY;
         float vDot = aNav.dot(vUnit);
         return verticalSpeed() + (spd * vDot) / GRAVITY;
     }
