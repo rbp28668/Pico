@@ -18,12 +18,13 @@ pico_sdk_init()
 add_executable(displays
         main.cpp
         ../PicoHardware/spi.cpp
-        ILI9341_pico.cpp
-        ST7735_pico.cpp
+        ../PicoHardware/dma.cpp
+        IL19341/ILI9341_pico.cpp
+        ST_LCD/ST7735_pico.cpp
         glcdfont.c
         print.cpp
         GFX.cpp
-        TFT_Display.cpp
+        ST_LCD/TFT_Display.cpp
         fonts/font_Arial.c
         fonts/font_ArialBold.c
         )
@@ -33,6 +34,7 @@ target_link_libraries(displays
         pico_stdlib 
         hardware_i2c
         hardware_spi
+        hardware_dma
         )
 
 # enable usb output, disable uart output

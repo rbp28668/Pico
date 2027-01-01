@@ -86,9 +86,6 @@ The README in each directory covers gestures, tap tuning and the on-board axis c
 
 With SDK 2.3.1, these fail and the other projects all build:
 
-- `Displays`: `CMakeLists.txt` lists driver files at paths they have since moved from (now under `ST_LCD/` and `IL19341/`).
-- `telemetry`: `CMakeLists.txt` lists `i2c.cpp` and `spi.cpp`, which are not in that directory (the shared versions are in `PicoHardware/`).
-- `ST77355`: `sleep_ms` is undeclared in `ST7735_pico.cpp`.
 - `Adafruit_Displays`: `sleep_ms` is undeclared in `ILI9341_pico.cpp`, and `main.cpp` uses `drawString` and `Arial_18`, which its GFX copy doesn't provide.
 - `RP2350-Touch-Demo`: `libraries/no-OS-FatFS-SD-SDIO-SPI-RPi-Pico` is committed as a submodule reference with no `.gitmodules`, so it is empty in a fresh clone.
 

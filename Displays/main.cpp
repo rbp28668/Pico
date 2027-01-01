@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include "pico/stdlib.h"
-#include "ILI9341_pico.h"
+#include "IL19341/ILI9341_pico.h"
 #include "fonts/font_Arial.h"
 #include "gfx_fonts/FreeSerifBold12pt7b.h"
 #include "gfx_fonts/FreeSerifBold24pt7b.h"

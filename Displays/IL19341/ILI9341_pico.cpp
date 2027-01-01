@@ -50,8 +50,6 @@
 
 #include <stdlib.h>
 #include "ILI9341_pico.h"
-#include "glcdfont.c"
-#include "../PicoHardware/spi.h"
 
 #define ILI9341_TFTWIDTH  240
 #define ILI9341_TFTHEIGHT 320

@@ -20,7 +20,7 @@
 #define ADXL362_h
 
 #include <stdint.h>
-#include "spi.h"
+#include "../PicoHardware/spi.h"
 
 class ADXL362
 {

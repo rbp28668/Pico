@@ -83,11 +83,12 @@ private:
     I2C *pI2C;
     uint8_t addr;  // I2C addr
 
-    uint16_t data[6];
+    int16_t data[6];
 
     inline void write(uint8_t reg, uint8_t val){
-        pI2C->write(addr, &reg, 1, true);
-        pI2C->write(addr, &val, 1, false);
+        // Register and value must go in a single I2C write.
+        uint8_t buffer[2] = {reg, val};
+        pI2C->write(addr, buffer, 2, false);
     }
 
     inline void read(uint8_t reg, uint8_t* data, size_t nbytes){
@@ -108,12 +109,12 @@ public:
     void read();
     void angles(QMI8658::XYZ& xyz);
 
-    inline uint16_t acc_x() { return data[0]; }
-    inline uint16_t acc_y() { return data[1]; }
-    inline uint16_t acc_z() { return data[2]; }
-    inline uint16_t gyro_x() { return data[3]; }
-    inline uint16_t gyro_y() { return data[4]; }
-    inline uint16_t gyro_z() { return data[5]; }
+    inline int16_t acc_x() { return data[0]; }
+    inline int16_t acc_y() { return data[1]; }
+    inline int16_t acc_z() { return data[2]; }
+    inline int16_t gyro_x() { return data[3]; }
+    inline int16_t gyro_y() { return data[4]; }
+    inline int16_t gyro_z() { return data[5]; }
 
     inline float accf_x() { return (float)data[0]; }
     inline float accf_y() { return (float)data[1]; }

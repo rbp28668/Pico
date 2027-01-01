@@ -18,10 +18,10 @@ pico_sdk_init()
 add_executable(telemetry
         vario.cpp
         telemetry.cpp
-        i2c.cpp
-        bmp085.cpp
-        spi.cpp
-        ADXL362.cpp
+        ../PicoHardware/i2c.cpp
+        ../PicoHardware/spi.cpp
+        ../Sensors/bmp085.cpp
+        ../Sensors/ADXL362.cpp
         )
 
 # Pull in our pico_stdlib which pulls in commonly used features
