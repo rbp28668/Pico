@@ -24,16 +24,16 @@ pico_sdk_init()
 
 add_executable(neopixel)
        
-pico_generate_pio_header(neopixel ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio)
-#pico_generate_pio_header(neopixel ${CMAKE_CURRENT_LIST_DIR}/ws2812.pio OUTPUT_DIR ${CMAKE_CURRENT_LIST_DIR}/generated)
+pico_generate_pio_header(neopixel ${CMAKE_CURRENT_LIST_DIR}/../LedStrings/ws2812.pio)
 
 target_sources(neopixel PRIVATE
 main.cpp
 neopixel.cpp
-dma.cpp
 neopixel_webapp.cpp
 crc32.cpp
 index.cpp
+../LedStrings/neopixels.cpp
+../PicoHardware/dma.cpp
 ../WebServer/wifi.cpp
 ../WebServer/server.cpp
 ../WebServer/webserver.cpp
@@ -50,6 +50,7 @@ target_link_libraries(neopixel PRIVATE
         pico_stdlib
         hardware_pio 
         hardware_dma
+        hardware_clocks
         pico_cyw43_arch_lwip_poll
         pico_multicore
         #pico_cyw43_arch
