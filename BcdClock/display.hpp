@@ -4,14 +4,17 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <time.h>
-#include "neopixel.hpp"
+#include "../LedStrings/neopixels.h"
 #include <cstdint>
 
 class BcdDisplay {
 
+    static constexpr unsigned int LED_PIN = 7;
+    static constexpr unsigned int LENGTH = 30;
+
     Neopixels neopixels;
 
-    uint32_t colours[30];
+    uint32_t colours[LENGTH];
     time_t lastTime;
 
     // HSV colour space for digits
@@ -24,13 +27,6 @@ class BcdDisplay {
     float brightness = 0.0f;
 
     int setDigit(int idx, int digit, bool up);
-
-    uint32_t convertToRaw(uint32_t rgb){
-        uint8_t r = (rgb & 0xFF0000) >> 16;
-        uint8_t g = (rgb & 0x00FF00) >> 8;
-        uint8_t b = (rgb & 0x0000FF);
-        return Neopixels::rgb(r,g,b);
-    }
 
     public:
     BcdDisplay();

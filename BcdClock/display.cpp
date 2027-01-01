@@ -3,7 +3,8 @@
 #include "display.hpp"
 
 BcdDisplay::BcdDisplay()
-    : lastTime(0)
+    : neopixels(LED_PIN, LENGTH, Neopixels::Order::GRB)
+    , lastTime(0)
 {
     const float a_nice_blue = 0.6652892561983471f;
     const float pink = 0.8636363636363636f;
@@ -20,9 +21,7 @@ BcdDisplay::BcdDisplay()
 /// @param rgb
 void BcdDisplay::setDigitColour(uint32_t rgb)
 {
-    rgb = convertToRaw(rgb);
-
-    for (int i = 0; i < 30; ++i)
+    for (int i = 0; i < LENGTH; ++i)
     {
         switch (i)
         {
@@ -42,7 +41,6 @@ void BcdDisplay::setDigitColour(uint32_t rgb)
 /// @param rgb
 void BcdDisplay::setColonColour(uint32_t rgb)
 {
-    rgb = convertToRaw(rgb);
     colours[8] = rgb;
     colours[9] = rgb;
 
@@ -95,24 +93,24 @@ int BcdDisplay::setDigit(int idx, int digit, bool up)
 {
     if (up)
     {
-        neopixels.setPixelRaw(idx, (digit & 0x01) ? colours[idx] : 0);
+        neopixels.setPixelRgb(idx, (digit & 0x01) ? colours[idx] : 0);
         ++idx;
-        neopixels.setPixelRaw(idx, (digit & 0x02) ? colours[idx] : 0);
+        neopixels.setPixelRgb(idx, (digit & 0x02) ? colours[idx] : 0);
         ++idx;
-        neopixels.setPixelRaw(idx, (digit & 0x04) ? colours[idx] : 0);
+        neopixels.setPixelRgb(idx, (digit & 0x04) ? colours[idx] : 0);
         ++idx;
-        neopixels.setPixelRaw(idx, (digit & 0x08) ? colours[idx] : 0);
+        neopixels.setPixelRgb(idx, (digit & 0x08) ? colours[idx] : 0);
         ++idx;
     }
     else
     {
-        neopixels.setPixelRaw(idx, (digit & 0x08) ? colours[idx] : 0);
+        neopixels.setPixelRgb(idx, (digit & 0x08) ? colours[idx] : 0);
         ++idx;
-        neopixels.setPixelRaw(idx, (digit & 0x04) ? colours[idx] : 0);
+        neopixels.setPixelRgb(idx, (digit & 0x04) ? colours[idx] : 0);
         ++idx;
-        neopixels.setPixelRaw(idx, (digit & 0x02) ? colours[idx] : 0);
+        neopixels.setPixelRgb(idx, (digit & 0x02) ? colours[idx] : 0);
         ++idx;
-        neopixels.setPixelRaw(idx, (digit & 0x01) ? colours[idx] : 0);
+        neopixels.setPixelRgb(idx, (digit & 0x01) ? colours[idx] : 0);
         ++idx;
     }
 
@@ -123,14 +121,14 @@ int BcdDisplay::setDigit(int idx, int digit, bool up)
 /// @param rgb colour to set.
 void BcdDisplay::setNotify1(uint32_t rgb)
 {
-    neopixels.setPixelRaw(28, convertToRaw(rgb));
+    neopixels.setPixelRgb(28, rgb);
 }
 
 /// @brief Sets the RGB value of the second notification light.
 /// @param rgb colour to set.
 void BcdDisplay::setNotify2(uint32_t rgb)
 {
-    neopixels.setPixelRaw(29, convertToRaw(rgb));
+    neopixels.setPixelRgb(29, rgb);
 }
 
 
@@ -150,9 +148,9 @@ void BcdDisplay::update(time_t t)
     idx = setDigit(idx, h % 10, false);
 
     // Colon (up)
-    neopixels.setPixelRaw(idx, colours[idx]);
+    neopixels.setPixelRgb(idx, colours[idx]);
     ++idx;
-    neopixels.setPixelRaw(idx, colours[idx]);
+    neopixels.setPixelRgb(idx, colours[idx]);
     ++idx;
 
     // Minutes
@@ -161,9 +159,9 @@ void BcdDisplay::update(time_t t)
     idx = setDigit(idx, m % 10, true);
 
     // Colon (down)
-    neopixels.setPixelRaw(idx, colours[idx]);
+    neopixels.setPixelRgb(idx, colours[idx]);
     ++idx;
-    neopixels.setPixelRaw(idx, colours[idx]);
+    neopixels.setPixelRgb(idx, colours[idx]);
     ++idx;
 
     // Seconds

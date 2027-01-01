@@ -64,7 +64,7 @@ One module has not been separated from a project yet:
 
 - SD card: `SDFat_Pico/` is a standalone test project around a Pico port of SdFat, with its own copy of `spi.*`.
 
-`Adafruit_Displays`, `ILI9341` and `ST77355` are separate standalone display ports with their own copies of the GFX and font code; `RP2350-Touch-LCD-2.8` uses `Displays/`. Some projects also keep private copies of shared-style code: `BcdClock` has its own `neopixel.*` and `dma.*`. Check the project's `CMakeLists.txt` to see which copy is compiled.
+`Adafruit_Displays`, `ILI9341` and `ST77355` are separate standalone display ports with their own copies of the GFX and font code; `RP2350-Touch-LCD-2.8` uses `Displays/`. `RP2350-Matrix` has its own WS2812 driver in `matrix.cpp` rather than using `LedStrings/`.
 
 ## WiFi project architecture
 
