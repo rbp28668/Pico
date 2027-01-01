@@ -87,7 +87,7 @@ extern "C" int main() {
 
     // Initialise array by taking multiple samples over a short-ish period of time.
     for(int i=0; i<SIZE; ++i){
-        float t = (float) time_us_64() / 1000000.0f; // time in seconds;
+        uint64_t t = time_us_64(); // time in microseconds
         float alt = bmp085.readAltitude(); // in metres
         time[i] = t;
         height[i] = alt;
@@ -104,7 +104,7 @@ extern "C" int main() {
 
 
     while (1) {
-        uint64_t t = time_us_64(); // time in seconds;
+        uint64_t t = time_us_64(); // time in microseconds
         float alt = bmp085.readAltitude(); // in metres
         float temp = bmp085.readTemperature(); // degrees C
         
