@@ -3,9 +3,13 @@
 #include <cstdio>
 #include <cstring>
 
+#include "lwip/dns.h"
+#include "lwip/sys.h"
+
 namespace
 {
     const u16_t KEEP_ALIVE_SECONDS = 60; // so that a dead connection is noticed
+    const u32_t RETRY_MS = 5000;
 }
 
 MqttClient::MqttClient(const char *clientName) : name(clientName)
@@ -25,6 +29,48 @@ void MqttClient::setCredentials(const char *user, const char *password)
 {
     this->user = user ? user : "";
     this->password = password ? password : "";
+}
+
+void MqttClient::begin(const char *host, u16_t port)
+{
+    disconnect();
+    this->host = host;
+    this->port = port;
+    attempted = false;
+}
+
+void MqttClient::run()
+{
+    if (host.empty() || resolving || connecting || isConnected())
+        return;
+
+    u32_t now = sys_now();
+    if (attempted && now - lastAttempt < RETRY_MS)
+        return;
+    attempted = true;
+    lastAttempt = now;
+
+    ip_addr_t address;
+    err_t err = dns_gethostbyname(host.c_str(), &address, resolvedCallback, this);
+    if (err == ERR_OK)
+        connect(&address, port); // an IP address, or a name already looked up
+    else if (err == ERR_INPROGRESS)
+        resolving = true;
+    else
+        printf("MQTT can't look up %s: %d\n", host.c_str(), err);
+}
+
+void MqttClient::resolvedCallback(const char *name, const ip_addr_t *ip_addr, void *arg)
+{
+    MqttClient *self = static_cast<MqttClient *>(arg);
+    if (!self->resolving || self->host != name)
+        return; // no longer wanted
+
+    self->resolving = false;
+    if (ip_addr)
+        self->connect(ip_addr, self->port);
+    else
+        printf("MQTT can't find %s\n", name);
 }
 
 bool MqttClient::connect(const ip_addr_t *ip_addr, u16_t port)
@@ -57,6 +103,8 @@ bool MqttClient::connect(const ip_addr_t *ip_addr, u16_t port)
 
 void MqttClient::disconnect()
 {
+    host.clear();
+    resolving = false;
     connecting = false;
     if (client)
         mqtt_disconnect(client);

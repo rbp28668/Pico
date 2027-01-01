@@ -16,6 +16,11 @@ set(CMAKE_CXX_STANDARD 17)
 add_compile_definitions( 
         PICO_WIFI_SSID="$ENV{WIFI_SSID}" 
         PICO_WIFI_PASSWORD="$ENV{WIFI_PASSWORD}" 
+        # Optional: readings are only published if MQTT_HOST is set
+        WEATHER_MQTT_HOST="$ENV{MQTT_HOST}"
+        WEATHER_MQTT_USER="$ENV{MQTT_USER}"
+        WEATHER_MQTT_PASSWORD="$ENV{MQTT_PASSWORD}"
+        WEATHER_MQTT_TOPIC="$ENV{MQTT_TOPIC}"
 )
 
 # Initialize the SDK
@@ -28,12 +33,15 @@ target_sources(weather PRIVATE
 main.cpp
 weather.cpp
 weather_webapp.cpp
+weather_publisher.cpp
+letterbox.cpp
 index.cpp
 ../PicoHardware/i2c.cpp
 ../Sensors/HDC1080.cpp
 ../Sensors/BMP280.cpp
 ../Sensors/MCP9808.cpp
 ../Sensors/GY30.cpp
+../Mqtt/mqtt.cpp
 ../WebServer/wifi.cpp
 ../WebServer/server.cpp
 ../WebServer/webserver.cpp
@@ -51,6 +59,8 @@ target_link_libraries(weather PRIVATE
         hardware_i2c
         pico_cyw43_arch_lwip_poll
         pico_multicore
+        pico_lwip_mqtt
+        pico_unique_id
        )
 
 # enable usb output, disable uart output

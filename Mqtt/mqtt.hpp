@@ -13,6 +13,7 @@
 ///  - compile Mqtt/mqtt.cpp and link pico_lwip_mqtt
 ///  - allow for an extra timer in lwipopts.h, e.g.
 ///      #define MEMP_NUM_SYS_TIMEOUT (LWIP_NUM_SYS_TIMEOUT_INTERNAL + 1)
+///  - set LWIP_DNS to 1 if begin() is given host names rather than IP addresses
 ///  - keep servicing lwIP, e.g. by calling cyw43_arch_poll() in its main loop
 ///
 /// lwIP limits message sizes: MQTT_OUTPUT_RINGBUF_SIZE (default 256) must hold an
@@ -53,10 +54,22 @@ public:
     /// Sets the login to use from the next connect().
     void setCredentials(const char *user, const char *password);
 
+    /// Connects to a server, given by host name or IP address, and stays connected.
+    /// run() does the work, so call that regularly from the main loop. WiFi must be
+    /// up. Once this is used the client must not be destroyed, as a host name lookup
+    /// can't be cancelled.
+    void begin(const char *host, u16_t port = MQTT_PORT);
+
+    /// Connects if necessary, after begin(). Waits a few seconds between attempts.
+    void run();
+
+    /// An alternative to begin() and run(), for managing the connection directly.
     /// Starts connecting, returning true if that has begun. It finishes later, when
     /// isConnected() becomes true. If the connection fails or is lost, both
     /// isConnected() and isConnecting() are false: call connect() again to retry.
     bool connect(const ip_addr_t *ip_addr, u16_t port = MQTT_PORT);
+
+    /// Disconnects, and stops run() from reconnecting.
     void disconnect();
 
     bool isConnected() const;
@@ -89,6 +102,14 @@ private:
     mqtt_client_t *client = nullptr;
     bool connecting = false;
     std::string name;
+
+    // For begin() and run()
+    std::string host;
+    u16_t port = MQTT_PORT;
+    bool resolving = false;
+    bool attempted = false;
+    u32_t lastAttempt = 0; // ms
+
     std::string user;
     std::string password;
     std::list<Subscription> subscriptions; // a list so that entries don't move
@@ -96,6 +117,7 @@ private:
     void requestSubscriptions();
 
     // Callbacks from lwIP
+    static void resolvedCallback(const char *name, const ip_addr_t *ip_addr, void *arg);
     static void connectionCallback(mqtt_client_t *client, void *arg, mqtt_connection_status_t status);
     static void incomingPublishCallback(void *arg, const char *topic, u32_t tot_len);
     static void incomingDataCallback(void *arg, const u8_t *data, u16_t len, u8_t flags);

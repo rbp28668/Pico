@@ -32,6 +32,7 @@ The resulting `.uf2` in the build directory is copied to the board's BOOTSEL dri
 - **SDK path**: `PICO_SDK_PATH` is set in the WSL `.bashrc`, which only interactive shells read. Scripted builds (`wsl -e bash -lc '...'`) must export it themselves.
 - **pioasm and host GCC 15+**: SDK 2.1.1's `pioasm` fails with `'uint8_t' does not name a type`, which affects every project using PIO. If that happens, delete the build directory and run `export CXXFLAGS="-include stdint.h"` before configuring. It isn't needed with SDK 2.3.1 and GCC 13.
 - **WiFi projects** (`BcdClock`, `Weather`, `pixel_string`, `NeoPixel`) read `WIFI_SSID` and `WIFI_PASSWORD` from the environment **at configure time** and compile them in. If they are unset, the build still succeeds with empty credentials; re-run CMake after changing them.
+- **MQTT in `Weather`** is set up the same way, from `MQTT_HOST`, `MQTT_USER`, `MQTT_PASSWORD` and `MQTT_TOPIC` (default `weather`). Without `MQTT_HOST` nothing is published.
 - **Board selection** is set in each `CMakeLists.txt`: `pico_w` for the WiFi projects, `PICO_PLATFORM rp2350` with `pico2` for the `RP2350-*` projects.
 - **Serial output** is over USB for most projects, but over UART for `BcdClock` and `NeoPixel`.
 
@@ -56,7 +57,7 @@ Shared directories are not CMake libraries. A project lists the files it needs b
 - `LedStrings/`: double-buffered PIO + DMA WS2812 driver. Projects using it also call `pico_generate_pio_header` on `../LedStrings/ws2812.pio`.
 - `Displays/`: graphics stack. `Print` → `GFX` → `TFTDisplay` (`ST_LCD/TFT_Display`) → specific ST77xx and ILI9341 controllers; `GFXcanvas1/8/16` are off-screen `GFX` targets. A driver must override `writePixel`, and should override the block operations (fills, opaque characters), since SPI traffic dominates the cost. `Displays/README.md` explains the origin/clip/offset variables and the three font types. `TFTDisplay` uses DMA (`TFT_USE_DMA`), so link `hardware_dma` and `PicoHardware/dma.cpp`, and only pass static or heap buffers to `pushColors()`. It works on either hardware SPI, but define `TFT_NO_DMA` when using `SoftwareSPI`, which does not support DMA.
 - `WebServer/`: HTTP server over raw lwIP in polling mode, described below.
-- `Mqtt/`: publish and subscribe client over lwIP's MQTT app. Link `pico_lwip_mqtt`; `mqtt.hpp` lists the `lwipopts.h` settings it needs and the message size limits. `BcdClock` compiles it but does not use it yet.
+- `Mqtt/`: publish and subscribe client over lwIP's MQTT app. Link `pico_lwip_mqtt`; `mqtt.hpp` lists the `lwipopts.h` settings it needs and the message size limits. `Weather` uses it; `BcdClock` compiles it but does not use it yet.
 
 One module has not been separated from a project yet:
 
@@ -70,7 +71,7 @@ One module has not been separated from a project yet:
 
 Request and response objects are allocated from a per-transaction `Block` (`block_malloc`, `block_list`) using placement-style `new (block)`, and are released with the block. Don't `delete` them individually.
 
-lwIP runs in poll mode, so the main loop must keep servicing it (`server.run()`, or `cyw43_arch_poll()` as in `BcdClock`). `NeoPixel` and `Weather` run their LED and sensor work on core 1.
+lwIP runs in poll mode, so the main loop must keep servicing it (`server.run()`, or `cyw43_arch_poll()` as in `BcdClock` and `Weather`, which have other work to do in the loop). `NeoPixel` and `Weather` run their LED and sensor work on core 1.
 
 Web pages are served from string literals in `index.cpp`. `form.html` is the editable source, but nothing in the build converts it: it has to be minified and escaped into `index.cpp` by hand (the tools used are linked in comments there).
 
