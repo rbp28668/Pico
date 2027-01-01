@@ -1,7 +1,7 @@
 #ifndef NEOPIXEL_WEBAPP_HPP
 #define NEOPIXEL_WEBAPP_HPP
 
-#include "webserver.hpp"
+#include "../WebServer/webserver.hpp"
 
 class NeopixelWebapp: public WebApp{
    public:

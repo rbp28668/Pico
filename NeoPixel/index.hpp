@@ -1,7 +1,7 @@
 #ifndef INDEX_PAGE_HPP
 #define INDEX_PAGE_HPP
 
-#include "webserver.hpp"
+#include "../WebServer/webserver.hpp"
 
 class IndexPage: public WebApp{
    public:

@@ -3,11 +3,11 @@ extern "C" {
 #include <cyw43.h>
 }
 #include "pico/multicore.h"
-#include "wifi.hpp"
-#include "server.hpp"
-#include "webserver.hpp"
+#include "../WebServer/wifi.hpp"
+#include "../WebServer/server.hpp"
+#include "../WebServer/webserver.hpp"
 #include "neopixel_webapp.hpp"
-#include "teapot.hpp"
+#include "../WebServer/teapot.hpp"
 #include "index.hpp"
 
 WifiStation station;
@@ -51,7 +51,10 @@ int main() {
 
             TcpServer server(&webserver);
             if(server.open(80)){
-                 server.run();
+                while(true) {
+                    cyw43_arch_poll();
+                    station.run();
+                }
             }
             server.close();
         }
