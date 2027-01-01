@@ -56,10 +56,10 @@ Shared directories are not CMake libraries. A project lists the files it needs b
 - `LedStrings/`: double-buffered PIO + DMA WS2812 driver. Projects using it also call `pico_generate_pio_header` on `../LedStrings/ws2812.pio`.
 - `Displays/`: graphics stack. `Print` → `GFX` → `TFTDisplay` (`ST_LCD/TFT_Display`) → specific ST77xx and ILI9341 controllers; `GFXcanvas1/8/16` are off-screen `GFX` targets. A driver must override `writePixel`, and should override the block operations (fills, opaque characters), since SPI traffic dominates the cost. `Displays/README.md` explains the origin/clip/offset variables and the three font types. `TFTDisplay` uses DMA (`TFT_USE_DMA`), so link `hardware_dma` and `PicoHardware/dma.cpp`, and only pass static or heap buffers to `pushColors()`. It works on either hardware SPI, but define `TFT_NO_DMA` when using `SoftwareSPI`, which does not support DMA.
 - `WebServer/`: HTTP server over raw lwIP in polling mode, described below.
+- `Mqtt/`: publish and subscribe client over lwIP's MQTT app. Link `pico_lwip_mqtt`; `mqtt.hpp` lists the `lwipopts.h` settings it needs and the message size limits. `BcdClock` compiles it but does not use it yet.
 
-Two modules have not been separated from a project yet:
+One module has not been separated from a project yet:
 
-- MQTT: `BcdClock/mqtt.*` is a client wrapper over lwIP's MQTT app. It is compiled into `BcdClock` but not used by it.
 - SD card: `SDFat_Pico/` is a standalone test project around a Pico port of SdFat, with its own copy of `spi.*`.
 
 `Adafruit_Displays`, `ILI9341` and `ST77355` are separate standalone display ports with their own copies of the GFX and font code; `RP2350-Touch-LCD-2.8` uses `Displays/`. Some projects also keep private copies of shared-style code: `NeoPixel` has its own copy of the web server (slightly diverged), and `BcdClock`, `pixel_string` and `NeoPixel` each have their own `neopixel.*` and `dma.*`. Check the project's `CMakeLists.txt` to see which copy is compiled.
