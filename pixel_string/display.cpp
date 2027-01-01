@@ -3,7 +3,8 @@
 #include "display.hpp"
 
 LedDisplay::LedDisplay()
-    : tick(0)
+    : neopixels(LED_PIN, LENGTH, Neopixels::Order::RGB)
+    , tick(0)
     , chase(true)
     , rainbow(true)
     , sparkle(false)
@@ -49,7 +50,7 @@ void LedDisplay::update()
     }
     ++tick;
 
-    for(int i=0; i<LENGTH; ++i)   neopixels.setPixel(i, colours[i]);  // single pixel in Neopixel format
+    for(int i=0; i<LENGTH; ++i)   neopixels.setPixelRgb(i, colours[i]);
  
     neopixels.send();
 }
