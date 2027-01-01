@@ -5,7 +5,7 @@
 #pragma once
 
 #include "../LedStrings/neopixels.h"
-#include "canvas.hpp"
+#include "../MatrixAnimations/canvas.hpp"
 
 class LedMatrix {
 public:

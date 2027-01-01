@@ -55,6 +55,7 @@ Shared directories are not CMake libraries. A project lists the files it needs b
 - `PicoHardware/`: C++ wrappers for I2C, SPI, DMA and UART. Drivers take a pointer to the bus object.
 - `Sensors/`: sensor and touch controller drivers on top of `PicoHardware`, with datasheets alongside.
 - `LedStrings/`: double-buffered PIO + DMA WS2812 driver. Projects using it also call `pico_generate_pio_header` on `../LedStrings/ws2812.pio`.
+- `MatrixAnimations/`: animations for 8x8 LED matrices. Each is a `Display` that draws to a `Canvas` from a `MotionState`, which the project fills in from a motion sensor or makes up. They know nothing about LEDs, pins or sensors. `RP2350-Matrix-Demo` uses them.
 - `Displays/`: graphics stack. `Print` → `GFX` → `TFTDisplay` (`ST_LCD/TFT_Display`) → specific ST77xx and ILI9341 controllers; `GFXcanvas1/8/16` are off-screen `GFX` targets. A driver must override `writePixel`, and should override the block operations (fills, opaque characters), since SPI traffic dominates the cost. `Displays/README.md` explains the origin/clip/offset variables and the three font types. `TFTDisplay` uses DMA (`TFT_USE_DMA`), so link `hardware_dma` and `PicoHardware/dma.cpp`, and only pass static or heap buffers to `pushColors()`. It works on either hardware SPI, but define `TFT_NO_DMA` when using `SoftwareSPI`, which does not support DMA.
 - `WebServer/`: HTTP server over raw lwIP in polling mode, described below.
 - `Mqtt/`: publish and subscribe client over lwIP's MQTT app. Link `pico_lwip_mqtt`; `mqtt.hpp` lists the `lwipopts.h` settings it needs and the message size limits. `Weather` uses it; `BcdClock` compiles it but does not use it yet.
@@ -77,7 +78,7 @@ Web pages are served from string literals in `index.cpp`. `form.html` is the edi
 
 ## RP2350-Matrix and RP2350-Matrix-Demo
 
-These are two separate implementations for the same Waveshare 8x8 LED + QMI8658 IMU board, with different `Display` interfaces, gestures and LED drivers; don't mix their code.
+These are two separate implementations for the same Waveshare 8x8 LED + QMI8658 IMU board, with different `Display` interfaces, gestures and LED drivers; don't mix their code. `RP2350-Matrix-Demo`'s displays are in the shared `MatrixAnimations/`.
 
 In both, `config.h` holds all pins, IMU axis mapping and signs, colour order, brightness limits and gesture tuning. Displays work only in logical panel coordinates, so fix orientation or colour problems in `config.h` rather than in a display. Keep display and gesture code free of Pico SDK calls so it can be compiled on a desktop. The brightness and current limits protect the USB supply, as 64 LEDs at full white far exceed what it can provide.
 

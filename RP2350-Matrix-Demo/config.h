@@ -22,7 +22,6 @@ namespace config {
 // ---------------------------------------------------------------- LEDs ---
 
 constexpr unsigned MATRIX_PIN = 25;
-constexpr int MATRIX_SIZE = 8;
 
 // Order the LEDs expect the three colour bytes in. Many WS2812B parts use
 // GRB, but the RP2350-Matrix's LEDs use RGB: with GRB, red showed as green.

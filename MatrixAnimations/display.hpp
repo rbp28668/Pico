@@ -1,11 +1,16 @@
 // Interface for one of the animations shown on the matrix, and the
 // animations themselves.
 // No Pico SDK dependencies, so this compiles on a desktop machine too.
+//
+// To use them: add ../MatrixAnimations/displays.cpp to the executable, seed
+// rng(), then each frame pass a MotionState to the current display and send
+// the canvas it draws to the LEDs. The project does any gamma correction and
+// brightness limiting.
 
 #pragma once
 
 #include "canvas.hpp"
-#include "motion.hpp"
+#include "motion_state.hpp"
 
 class Display {
 public:
@@ -24,7 +29,7 @@ public:
 };
 
 // Spirit level: a bubble that drifts to the raised side. Also the quickest
-// way to check the IMU axis settings in config.h.
+// way to check a project's motion sensor axis settings.
 class LevelDisplay : public Display {
 public:
     const char* name() const override { return "level"; }

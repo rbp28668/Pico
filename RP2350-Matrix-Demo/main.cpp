@@ -19,9 +19,9 @@
 #include "../Sensors/QMI8658.h"
 
 #include "config.h"
-#include "canvas.hpp"
+#include "../MatrixAnimations/canvas.hpp"
 #include "motion.hpp"
-#include "display.hpp"
+#include "../MatrixAnimations/display.hpp"
 #include "display_manager.hpp"
 #include "led_matrix.hpp"
 

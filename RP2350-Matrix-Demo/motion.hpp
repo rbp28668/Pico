@@ -4,11 +4,7 @@
 
 #pragma once
 
-struct Vec3 {
-    float x = 0;
-    float y = 0;
-    float z = 0;
-};
+#include "../MatrixAnimations/motion_state.hpp"
 
 enum class Gesture {
     None,
@@ -18,26 +14,6 @@ enum class Gesture {
 };
 
 const char* gestureName(Gesture g);
-
-struct MotionState {
-    // All vectors are in the panel frame described in config.h.
-    Vec3 accel;      // latest accelerometer reading, in g
-    Vec3 gravity;    // low-pass filtered reading; points up, about 1 g long
-    Vec3 gyro;       // rotation rate, degrees per second
-
-    // Direction of "down" across the LED face, in canvas units (column to
-    // the right, row downwards). Its length runs from 0 when the panel is
-    // flat to 1 when the panel is upright.
-    float downCol = 0;
-    float downRow = 1;
-    float tilt = 0;          // length of (downCol, downRow)
-
-    // Angle of the down direction, radians, measured from +column towards
-    // +row. Holds its last value while the panel is close to flat.
-    float downAngle = 1.5707963f;
-
-    bool faceDown = false;   // panel has been facing the table for a while
-};
 
 // What happened to the last tap-like spike, for tuning on real hardware.
 enum class TapResult {
