@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A collection of independent Raspberry Pi Pico (RP2040 / RP2350) C++17 projects plus some shared source libraries. There is no top-level CMake build: each project directory has its own `CMakeLists.txt` and is configured on its own.
+A monorepo of C++17 projects for Raspberry Pi Pico-family and similar boards (Pico, Pico W, Pico 2, Pico 2 W and others) using the RP2040 or RP2350.
+
+The aim is a range of reusable C++ modules for the RPi hardware, sensors, displays, SD cards and so on, plus utilities such as MQTT and a built-in web server. Projects (LED animations, R/C telemetry, weather stations, whatever) are then built from those modules. So when working on a project, use the existing shared modules where they fit, and put generally useful drivers and utilities in a shared directory rather than in the project. Shared modules should not assume a particular board or chip: pass pins and bus objects in from the project.
+
+There is no top-level CMake build: each project directory has its own `CMakeLists.txt` and is configured on its own.
 
 ## Building
 
@@ -45,6 +49,11 @@ Shared directories are not CMake libraries. A project lists the files it needs b
 - `LedStrings/`: double-buffered PIO + DMA WS2812 driver. Projects using it also call `pico_generate_pio_header` on `../LedStrings/ws2812.pio`.
 - `Displays/`: graphics stack. `Print` → `GFX` → `TFTDisplay` (`ST_LCD/TFT_Display`) → specific ST77xx and ILI9341 controllers; `GFXcanvas1/8/16` are off-screen `GFX` targets. A driver must override `writePixel`, and should override the block operations (fills, opaque characters), since SPI traffic dominates the cost. `Displays/README.md` explains the origin/clip/offset variables and the three font types.
 - `WebServer/`: HTTP server over raw lwIP in polling mode, described below.
+
+Two modules have not been separated from a project yet:
+
+- MQTT: `BcdClock/mqtt.*` is a client wrapper over lwIP's MQTT app. It is compiled into `BcdClock` but not used by it.
+- SD card: `SDFat_Pico/` is a standalone test project around a Pico port of SdFat, with its own copy of `spi.*`.
 
 `Adafruit_Displays`, `ILI9341` and `ST77355` are separate standalone display ports with their own copies of the GFX and font code; `RP2350-Touch-LCD-2.8` uses `Displays/`. Some projects also keep private copies of shared-style code: `NeoPixel` has its own copy of the web server (slightly diverged), and `BcdClock`, `pixel_string` and `NeoPixel` each have their own `neopixel.*` and `dma.*`. Check the project's `CMakeLists.txt` to see which copy is compiled.
 
