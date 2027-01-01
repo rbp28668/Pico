@@ -12,6 +12,7 @@
 #include "pico/stdlib.h"
 #include "pico/time.h"
 #include "neopixel.hpp"
+#include "animation_action.hpp"
 
 #define IS_RGBW true
 #define WS2812_PIN 7
@@ -286,6 +287,7 @@ RipplesAction ripplesAction;
 SpokesAction spokesAction;
 HorizontalAction horizontalAction;
 VerticalAction verticalAction;
+AnimationAction animationAction;
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////
@@ -402,9 +404,27 @@ void NeopixelGrid::tick() {
                currentAction = &sparkleAction;
                sparkleAction.start(this, &cmd);
                break;
+
+               case 9:  // shared matrix animation
+               currentAction = &animationAction;
+               animationAction.start(this, &cmd);
+               break;
+
+               case 10: // animation setting
+               animationAction.set((AnimationAction::Setting)cmd.params[0], (1.0f / SCALE) * (float)cmd.params[1]);
+               break;
+
+               case 11: // shake the animation
+               if(currentAction == &animationAction) animationAction.shake();
+               break;
             }
         }
     }
+    if(currentAction && currentAction->everyTick()){
+        currentAction->tick();
+        return;
+    }
+
     --cycle;
     if(cycle == 0){
         if(currentAction){
@@ -484,5 +504,29 @@ void NeopixelGrid::verticalAsync(float hue, float hue2, float value, float incre
 void NeopixelGrid::sparkleAsync(){
     Command cmd;
     cmd.code = 8;  // sparkle
+    run(&cmd);
+}
+
+void NeopixelGrid::animateAsync(int animation){
+    Command cmd;
+    cmd.code = 9;
+    cmd.params[0] = animation;
+    run(&cmd);
+}
+
+void NeopixelGrid::animationSettingAsync(int setting, float value){
+    // Largest sensible setting is an interval in seconds. Written so that NaN ends up as 0.
+    if(!(value > -3600 && value < 3600)) value = 0;
+
+    Command cmd;
+    cmd.code = 10;
+    cmd.params[0] = setting;
+    cmd.params[1] = (int32_t)(value * SCALE);
+    run(&cmd);
+}
+
+void NeopixelGrid::animationShakeAsync(){
+    Command cmd;
+    cmd.code = 11;
     run(&cmd);
 }

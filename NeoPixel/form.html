@@ -40,6 +40,17 @@
             grid-column: 1;
         }
 
+        .buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        #arrow {
+            display: inline-block;
+        }
+
         @media screen and (min-width: 550px) {
         .grid {
             display: grid;
@@ -299,6 +310,30 @@ function sendColours(){
     });
 }
 
+// Shared matrix animations. Each control sends just its own setting, so that
+// changing one doesn't reset the direction while it's turning.
+const animationSettings = ["direction", "strength", "turn", "shake", "brightness"];
+
+function sendAnimation(params){
+    const url = new URL("/animate", baseURI);
+    url.search = new URLSearchParams(params);
+    fetch(url, { method: 'GET' });
+}
+function startAnimation(name){
+    const params = { name: name };
+    for(const s of animationSettings) params[s] = document.getElementById("a_" + s).value;
+    sendAnimation(params);
+}
+function setAnimation(ctrl){
+    sendAnimation({ [ctrl.id.substring(2)]: ctrl.value });
+}
+function showDirection(degrees){
+    document.getElementById("arrow").style.transform = `rotate(${degrees}deg)`;
+}
+function sendShake(){
+    fetch(new URL("/shake", baseURI), { method: 'GET' });
+}
+
 function configure(){
     drawRGB("rgbPicker", function(h){
         hue = h;
@@ -362,6 +397,35 @@ function configure(){
             <button class="r2 c3" onclick="sendRipple('/spokes')">Spokes</button>
             <button class="r3 c3" onclick="sendRipple('/horizontal')">Horizontal</button>
             <button class="r4 c3" onclick="sendRipple('/vertical')">Vertical</button>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Animations</legend>
+        <div class="buttons">
+            <button onclick="startAnimation('fire')">Fire</button>
+            <button onclick="startAnimation('plasma')">Plasma</button>
+            <button onclick="startAnimation('sand')">Sand</button>
+            <button onclick="startAnimation('marbles')">Marbles</button>
+            <button onclick="startAnimation('water')">Water</button>
+            <button onclick="startAnimation('life')">Life</button>
+            <button onclick="sendShake()">Shake now</button>
+        </div>
+        <div class="grid">
+            <label for="a_direction">Direction <span id="arrow">&darr;</span></label>
+            <input id="a_direction" type="range" min="0" max="360" step="5" value="0" oninput="showDirection(this.value)"
+                onchange="setAnimation(this)" />
+            <label for="a_strength">Strength</label>
+            <input id="a_strength" type="range" min="0" max="1" step="0.01" value="1"
+                onchange="setAnimation(this)" />
+            <label for="a_turn">Turn speed</label>
+            <input id="a_turn" type="range" min="-90" max="90" step="5" value="0"
+                onchange="setAnimation(this)" />
+            <label for="a_shake">Shake every (s)</label>
+            <input id="a_shake" type="range" min="0" max="60" step="1" value="10"
+                onchange="setAnimation(this)" />
+            <label for="a_brightness">Brightness</label>
+            <input id="a_brightness" type="range" min="0" max="1" step="0.01" value="0.2"
+                onchange="setAnimation(this)" />
         </div>
     </fieldset>
     <fieldset>

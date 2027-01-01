@@ -16,6 +16,8 @@ set(CMAKE_CXX_STANDARD 17)
 add_compile_definitions( 
         PICO_WIFI_SSID="$ENV{WIFI_SSID}" 
         PICO_WIFI_PASSWORD="$ENV{WIFI_PASSWORD}" 
+        # The animations need more than the default 2K. 4K is the most there is room for.
+        PICO_CORE1_STACK_SIZE=0x1000
 )
 
 # Initialize the SDK
@@ -29,10 +31,14 @@ pico_generate_pio_header(neopixel ${CMAKE_CURRENT_LIST_DIR}/../LedStrings/ws2812
 target_sources(neopixel PRIVATE
 main.cpp
 neopixel.cpp
+animation_action.cpp
 neopixel_webapp.cpp
 crc32.cpp
 index.cpp
 ../LedStrings/neopixels.cpp
+../MatrixAnimations/displays.cpp
+../MatrixAnimations/panel_levels.cpp
+../MatrixAnimations/simulated_motion.cpp
 ../PicoHardware/dma.cpp
 ../WebServer/wifi.cpp
 ../WebServer/server.cpp

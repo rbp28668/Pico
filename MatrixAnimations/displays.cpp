@@ -407,3 +407,93 @@ void PlasmaDisplay::frame(const MotionState& m, float dt, Canvas& c) {
         }
     }
 }
+
+// ==================================================================== Life
+
+void LifeDisplay::start() {
+    reseed();
+}
+
+void LifeDisplay::shake() {
+    reseed();
+}
+
+void LifeDisplay::reseed() {
+    const float DENSITY = 0.35f;
+    for (auto& row : alive) for (auto& cell : row) cell = rng().unit() < DENSITY;
+    for (auto& row : age) for (auto& a : row) a = 0;
+    stepTimer = 0;
+    staleSteps = 0;
+}
+
+int LifeDisplay::neighbours(int col, int row) const {
+    int count = 0;
+    for (int dr = -1; dr <= 1; ++dr) {
+        for (int dc = -1; dc <= 1; ++dc) {
+            if (dc == 0 && dr == 0) continue;
+            count += alive[(row + dr + SIZE) % SIZE][(col + dc + SIZE) % SIZE];
+        }
+    }
+    return count;
+}
+
+void LifeDisplay::step() {
+    bool next[SIZE][SIZE];
+    int population = 0;
+    bool changed = false;
+
+    for (int row = 0; row < SIZE; ++row) {
+        for (int col = 0; col < SIZE; ++col) {
+            int n = neighbours(col, row);
+            bool was = alive[row][col];
+            bool now = n == 3 || (was && n == 2);
+            next[row][col] = now;
+            population += now;
+            changed |= now != was;
+        }
+    }
+
+    for (int row = 0; row < SIZE; ++row) {
+        for (int col = 0; col < SIZE; ++col) {
+            bool survived = alive[row][col] && next[row][col];
+            if (!survived) age[row][col] = 0;
+            else if (age[row][col] < 255) ++age[row][col];
+            alive[row][col] = next[row][col];
+        }
+    }
+
+    // Leave the last picture up for a moment before starting again.
+    const int STALE_STEPS = 4;
+    if (population > 0 && changed) staleSteps = 0;
+    else if (++staleSteps >= STALE_STEPS) reseed();
+}
+
+void LifeDisplay::frame(const MotionState& m, float dt, Canvas& c) {
+    const float STEP_SECONDS = 0.16f;
+    stepTimer += dt;
+    while (stepTimer >= STEP_SECONDS) {
+        stepTimer -= STEP_SECONDS;
+        step();
+    }
+
+    const Rgb YOUNG(0, 255, 64);
+    const Rgb OLD(0, 64, 16);
+    const float OLD_AGE = 12;       // steps to fade from young to old
+
+    // Quarter turns clockwise from upright.
+    int turns = (int)lroundf(m.downAngle / (PI / 2)) - 1;
+    turns = (turns % 4 + 4) % 4;
+    const int LAST = SIZE - 1;
+    for (int row = 0; row < SIZE; ++row) {
+        for (int col = 0; col < SIZE; ++col) {
+            Rgb colour;
+            if (alive[row][col]) colour = blend(YOUNG, OLD, clampf(age[row][col] / OLD_AGE, 0, 1));
+            switch (turns) {
+                case 0:  c.set(col, row, colour); break;
+                case 1:  c.set(LAST - row, col, colour); break;
+                case 2:  c.set(LAST - col, LAST - row, colour); break;
+                default: c.set(row, LAST - col, colour); break;
+            }
+        }
+    }
+}

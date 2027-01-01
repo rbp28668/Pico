@@ -32,6 +32,7 @@ class Action{
     public:
     virtual void tick() = 0;
     virtual void start(NeopixelGrid* grid, Command* cmd) = 0;
+    virtual bool everyTick() { return false; } // true to ignore the cycle time
 };
 
 /// @brief Holds normalised coordinates of a pixel
@@ -76,6 +77,11 @@ class NeopixelGrid {
     void horizontalAsync(float hue, float hue2, float value, float increment, float count, uint8_t white);
     void verticalAsync(float hue, float hue2, float value, float increment, float count, uint8_t white);
     void sparkleAsync();
+
+    // For the shared matrix animations, see AnimationAction.
+    void animateAsync(int animation);
+    void animationSettingAsync(int setting, float value);
+    void animationShakeAsync();
 };
 
 

@@ -123,3 +123,24 @@ private:
     float hueShift = 0;
     float zoom = 0.7f;
 };
+
+// Conway's Game of Life, with the edges joined up. Cells fade as they age,
+// and it starts again when everything dies or stops changing. The picture is
+// drawn with its bottom row towards the ground, to the nearest quarter turn.
+class LifeDisplay : public Display {
+public:
+    const char* name() const override { return "life"; }
+    void start() override;
+    void frame(const MotionState& motion, float dt, Canvas& canvas) override;
+    void shake() override;
+
+private:
+    static constexpr int SIZE = Canvas::SIZE;
+    bool alive[SIZE][SIZE];
+    uint8_t age[SIZE][SIZE];     // steps since birth
+    float stepTimer = 0;
+    int staleSteps = 0;
+    void reseed();
+    void step();
+    int neighbours(int col, int row) const;
+};
