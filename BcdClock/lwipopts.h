@@ -56,9 +56,17 @@
 #define DHCP_DOES_ARP_CHECK         0
 #define LWIP_DHCP_DOES_ACD_CHECK    0
 
-// Number of system timeouts to be added for each protocol
-#define LWIP_MQTT_ST 8
-#define LWIP_MDNS_ST 4                 // 4 by trial and error - received panic with 2.
+// So that the MQTT server can be given as e.g. homeassistant.local
+#define LWIP_DNS_SUPPORT_MDNS_QUERIES 1
+
+// Has to hold the messages that describe the clock to Home Assistant
+#define MQTT_OUTPUT_RINGBUF_SIZE    1024
+
+// Number of system timeouts to be added for each protocol, as lwIP panics if it runs out.
+#define LWIP_MQTT_ST 1
+// 1 for announcing, 3 to limit how often it replies, 2 for delayed replies and 4 for
+// long queries sent in parts.
+#define LWIP_MDNS_ST 10
 
 #define MEMP_NUM_SYS_TIMEOUT (LWIP_NUM_SYS_TIMEOUT_INTERNAL + LWIP_MQTT_ST + LWIP_MDNS_ST) 
 

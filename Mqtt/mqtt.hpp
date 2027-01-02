@@ -54,6 +54,10 @@ public:
     /// Sets the login to use from the next connect().
     void setCredentials(const char *user, const char *password);
 
+    /// Sets a message for the server to publish if the connection is lost, from the
+    /// next connect(). Up to 255 characters each.
+    void setWill(const char *topic, const char *message, bool retain = false);
+
     /// Connects to a server, given by host name or IP address, and stays connected.
     /// run() does the work, so call that regularly from the main loop. WiFi must be
     /// up. Once this is used the client must not be destroyed, as a host name lookup
@@ -112,6 +116,9 @@ private:
 
     std::string user;
     std::string password;
+    std::string willTopic;
+    std::string willMessage;
+    bool willRetain = false;
     std::list<Subscription> subscriptions; // a list so that entries don't move
 
     void requestSubscriptions();

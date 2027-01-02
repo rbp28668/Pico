@@ -31,6 +31,13 @@ void MqttClient::setCredentials(const char *user, const char *password)
     this->password = password ? password : "";
 }
 
+void MqttClient::setWill(const char *topic, const char *message, bool retain)
+{
+    willTopic = topic ? topic : "";
+    willMessage = message ? message : "";
+    willRetain = retain;
+}
+
 void MqttClient::begin(const char *host, u16_t port)
 {
     disconnect();
@@ -89,6 +96,13 @@ bool MqttClient::connect(const ip_addr_t *ip_addr, u16_t port)
     info.client_user = user.empty() ? nullptr : user.c_str();
     info.client_pass = password.empty() ? nullptr : password.c_str();
     info.keep_alive = KEEP_ALIVE_SECONDS;
+    if (!willTopic.empty())
+    {
+        info.will_topic = willTopic.c_str();
+        info.will_msg = willMessage.c_str();
+        info.will_qos = 1;
+        info.will_retain = willRetain;
+    }
 
     // lwIP copies what it needs from info
     err_t err = mqtt_client_connect(client, ip_addr, port, connectionCallback, this, &info);

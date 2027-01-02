@@ -3,8 +3,7 @@
 # Builds and runs the desktop tests of the shared code. Give the names of tests
 # to run only those, e.g. run.sh wifi leds
 #
-# Needs g++. The mqtt, neopixel, clock and history tests also need the lwIP source that
-# comes with the Pico SDK, so PICO_SDK_PATH must be set; without it they are skipped.
+# Needs g++. Those listed in needs_lwip also use the lwIP source that comes with the Pico SDK, so PICO_SDK_PATH must be set; without it they are skipped.
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
@@ -41,12 +40,24 @@ build_history() {
         "$root"/WebServer/{webserver,webapp404,block_malloc,block_list}.cpp
 }
 
+# build_lwip <directory> <flags...>
+build_lwip() {
+    mkdir "$build/$1"
+    (cd "$build/$1" && ls "$lwip"/core/*.c "$lwip"/core/ipv4/*.c "$lwip/apps/mqtt/mqtt.c" "$lwip/netif/ethernet.c" |
+        xargs -P 4 -n 8 gcc $flags $lwip_flags "${@:2}" -w -c)
+}
+
 build_mqtt() {
-    mkdir "$build/lwip"
-    (cd "$build/lwip" && ls "$lwip"/core/*.c "$lwip"/core/ipv4/*.c "$lwip/apps/mqtt/mqtt.c" "$lwip/netif/ethernet.c" |
-        xargs -P 4 -n 8 gcc $flags $lwip_flags -w -c) &&
+    build_lwip lwip &&
     compile mqtt $lwip_flags "$build"/lwip/*.o \
         "$root/Mqtt/mqtt.cpp" "$root"/Weather/{weather_publisher,letterbox}.cpp
+}
+
+build_home_assistant() {
+    size=-DMQTT_OUTPUT_RINGBUF_SIZE=1024    # as in BcdClock
+    build_lwip lwip_ha $size &&
+    compile home_assistant $size $lwip_flags "$build"/lwip_ha/*.o "$root"/Mqtt/{mqtt,home_assistant}.cpp \
+        "$root"/BcdClock/{home_control,display}.cpp "$root/LedStrings/neopixels.cpp" "$root/PicoHardware/dma.cpp"
 }
 
 # The displays of RP2350-Matrix have their own test.
@@ -62,8 +73,9 @@ run() {
 }
 
 tests=("$@")
-[ ${#tests[@]} -eq 0 ] && tests=(wifi leds animations neopixel clock history mqtt matrix)
+[ ${#tests[@]} -eq 0 ] && tests=(wifi leds animations neopixel clock history mqtt home_assistant matrix)
 
+needs_lwip=" neopixel clock history mqtt home_assistant "
 skipped=()
 running=()
 for test in "${tests[@]}"; do
@@ -71,7 +83,7 @@ for test in "${tests[@]}"; do
         echo "no such test: $test"
         exit 2
     fi
-    if [[ $test == mqtt || $test == neopixel || $test == clock || $test == history ]] && [ ! -d "$lwip/core" ]; then
+    if [[ $needs_lwip == *" $test "* ]] && [ ! -d "$lwip/core" ]; then
         skipped+=("$test")
         continue
     fi

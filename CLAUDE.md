@@ -33,6 +33,7 @@ The resulting `.uf2` in the build directory is copied to the board's BOOTSEL dri
 - **pioasm and host GCC 15+**: SDK 2.1.1's `pioasm` fails with `'uint8_t' does not name a type`, which affects every project using PIO. If that happens, delete the build directory and run `export CXXFLAGS="-include stdint.h"` before configuring. It isn't needed with SDK 2.3.1 and GCC 13.
 - **WiFi projects** (`BcdClock`, `Weather`, `pixel_string`, `NeoPixel`) read `WIFI_SSID` and `WIFI_PASSWORD` from the environment **at configure time** and compile them in. If they are unset, the build still succeeds with empty credentials; re-run CMake after changing them.
 - **MQTT in `Weather`** is set up the same way, from `MQTT_HOST`, `MQTT_USER`, `MQTT_PASSWORD` and `MQTT_TOPIC` (default `weather`). Without `MQTT_HOST` nothing is published.
+- **Home Assistant in `BcdClock`** uses the same `MQTT_HOST`, `MQTT_USER` and `MQTT_PASSWORD`, and is off without `MQTT_HOST`. `CYW43_HOST_NAME` in its `CMakeLists.txt` is also its device id, so must differ between clocks.
 - **Board selection** is set in each `CMakeLists.txt`: `pico_w` for the WiFi projects, `PICO_PLATFORM rp2350` with `pico2` for the `RP2350-*` projects.
 - **Serial output** is over USB for most projects, but over UART for `BcdClock` and `NeoPixel`.
 
@@ -40,14 +41,14 @@ The resulting `.uf2` in the build directory is copied to the board's BOOTSEL dri
 
 ## Tests
 
-Tests run on the desktop with a host `g++`. `PICO_SDK_PATH` is only needed for the SDK's lwIP source; without it the `mqtt`, `neopixel`, `clock` and `history` tests are skipped:
+Tests run on the desktop with a host `g++`. `PICO_SDK_PATH` is only needed for the SDK's lwIP source; without it the `mqtt`, `home_assistant`, `neopixel`, `clock` and `history` tests are skipped:
 
 ```sh
 host_test/run.sh              # all tests
 host_test/run.sh leds mqtt    # only these
 ```
 
-Run them after changing `LedStrings`, `MatrixAnimations`, `Mqtt`, `WebServer`, `NeoPixel`, the Weather publisher or `BcdClock`'s clock, NTP client or history. `host_test/README.md` lists what each covers and how to add one. `stub/` stands in for the SDK, with time that only passes when a test moves it on.
+Run them after changing `LedStrings`, `MatrixAnimations`, `Mqtt`, `WebServer`, `NeoPixel`, the Weather publisher or `BcdClock`'s clock, NTP client, history, display or Home Assistant code. `host_test/README.md` lists what each covers and how to add one. `stub/` stands in for the SDK, with time that only passes when a test moves it on.
 
 `RP2350-Matrix` has its own test, which the script above also runs as `matrix`. `RP2350-Matrix/host_test/run.sh` builds and runs every check in `harness.cpp`; there is no option to run a single one. The script copies the sources into `host_test/build/` next to stubs for `matrix.hpp`, `QMI8658.h` and `i2c.h`, because quoted relative includes would otherwise find the real headers. A new source file needed by the tests must be added to both the `sources` list and the `g++` command in `run.sh`. Run it after changing orientation, gesture or display code: it mainly catches sign and axis errors.
 
@@ -61,7 +62,7 @@ Shared directories are not CMake libraries. A project lists the files it needs b
 - `MatrixAnimations/`: animations for 8x8 LED matrices. Each is a `Display` that draws to a `Canvas` from a `MotionState`, which the project fills in from a motion sensor or makes up. They know nothing about LEDs, pins or sensors. `SimulatedMotion` makes up the motion on boards without a sensor, and `PanelLevels` applies gamma, brightness and a current limit. `RP2350-Matrix-Demo` and `NeoPixel` use them.
 - `Displays/`: graphics stack. `Print` → `GFX` → `TFTDisplay` (`ST_LCD/TFT_Display`) → specific ST77xx and ILI9341 controllers; `GFXcanvas1/8/16` are off-screen `GFX` targets. A driver must override `writePixel`, and should override the block operations (fills, opaque characters), since SPI traffic dominates the cost. `Displays/README.md` explains the origin/clip/offset variables and the three font types. `TFTDisplay` uses DMA (`TFT_USE_DMA`), so link `hardware_dma` and `PicoHardware/dma.cpp`, and only pass static or heap buffers to `pushColors()`. It works on either hardware SPI, but define `TFT_NO_DMA` when using `SoftwareSPI`, which does not support DMA.
 - `WebServer/`: HTTP server over raw lwIP in polling mode, described below.
-- `Mqtt/`: publish and subscribe client over lwIP's MQTT app. Link `pico_lwip_mqtt`; `mqtt.hpp` lists the `lwipopts.h` settings it needs and the message size limits. `Weather` uses it; `BcdClock` compiles it but does not use it yet.
+- `Mqtt/`: publish and subscribe client over lwIP's MQTT app. Link `pico_lwip_mqtt`; `mqtt.hpp` lists the `lwipopts.h` settings it needs and the message size limits. `Weather` and `BcdClock` use it. `home_assistant.hpp` builds on it to make a board appear in Home Assistant through MQTT discovery, with lights, binary sensors and sensors as `HaEntity` objects; `BcdClock/home_control.*` is an example.
 
 One module has not been separated from a project yet:
 
