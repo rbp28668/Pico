@@ -16,6 +16,7 @@ set(CMAKE_CXX_STANDARD 17)
 add_compile_definitions( 
         PICO_WIFI_SSID="$ENV{WIFI_SSID}" 
         PICO_WIFI_PASSWORD="$ENV{WIFI_PASSWORD}" 
+        CYW43_HOST_NAME="neopixel"
         # The animations need more than the default 2K. 4K is the most there is room for.
         PICO_CORE1_STACK_SIZE=0x1000
 )
@@ -58,6 +59,7 @@ target_link_libraries(neopixel PRIVATE
         hardware_dma
         hardware_clocks
         pico_cyw43_arch_lwip_poll
+        pico_lwip_mdns
         pico_multicore
         #pico_cyw43_arch
         #cyw43_driver
