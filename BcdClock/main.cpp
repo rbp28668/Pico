@@ -115,7 +115,6 @@ int main()
                     ticker.soundTick();
 
                     bool active = movementSensor.test();
-                    history.add(active);
                     // display.setNotify1(active ? 0xFF0000 : 0x00FF00);
 
                     uint16_t light = adc.read();
@@ -131,6 +130,8 @@ int main()
                     // Allow for British Summer Time.
                     int offset = BST::offset(now);
                     now = now + offset;
+
+                    history.add(active, ntpClock.isSet() ? now : 0);
 
                     display.update(now);
                     ++ntpDelay;

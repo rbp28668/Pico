@@ -35,6 +35,7 @@ class Clock : public NtpClient::Callback{
     virtual void onNtp(time_t now, uint32_t fraction);
     absolute_time_t tick();
     time_t now() const;
+    bool isSet() const { return hasTime;}   // false until the time is known
 
     int tps() const { return ticksPerSec;}
     int dus() const { return deltaUs;}

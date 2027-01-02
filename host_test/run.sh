@@ -3,7 +3,7 @@
 # Builds and runs the desktop tests of the shared code. Give the names of tests
 # to run only those, e.g. run.sh wifi leds
 #
-# Needs g++. The mqtt and neopixel tests also need the lwIP source that comes
+# Needs g++. The mqtt, neopixel and history tests also need the lwIP source that comes
 # with the Pico SDK, so PICO_SDK_PATH must be set; without it they are skipped.
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -34,6 +34,11 @@ build_neopixel() {
         "$root"/WebServer/{webserver,webapp404,block_malloc,block_list}.cpp
 }
 
+build_history() {
+    compile history -DNDEBUG -I "$here/stub/web" $lwip_flags "$root"/BcdClock/{history,history_webapp,bst}.cpp \
+        "$root"/WebServer/{webserver,webapp404,block_malloc,block_list}.cpp
+}
+
 build_mqtt() {
     mkdir "$build/lwip"
     (cd "$build/lwip" && ls "$lwip"/core/*.c "$lwip"/core/ipv4/*.c "$lwip/apps/mqtt/mqtt.c" "$lwip/netif/ethernet.c" |
@@ -55,7 +60,7 @@ run() {
 }
 
 tests=("$@")
-[ ${#tests[@]} -eq 0 ] && tests=(wifi leds animations neopixel mqtt matrix)
+[ ${#tests[@]} -eq 0 ] && tests=(wifi leds animations neopixel history mqtt matrix)
 
 skipped=()
 running=()
@@ -64,7 +69,7 @@ for test in "${tests[@]}"; do
         echo "no such test: $test"
         exit 2
     fi
-    if [[ $test == mqtt || $test == neopixel ]] && [ ! -d "$lwip/core" ]; then
+    if [[ $test == mqtt || $test == neopixel || $test == history ]] && [ ! -d "$lwip/core" ]; then
         skipped+=("$test")
         continue
     fi

@@ -40,14 +40,14 @@ The resulting `.uf2` in the build directory is copied to the board's BOOTSEL dri
 
 ## Tests
 
-Tests run on the desktop with a host `g++`. `PICO_SDK_PATH` is only needed for the SDK's lwIP source; without it the `mqtt` and `neopixel` tests are skipped:
+Tests run on the desktop with a host `g++`. `PICO_SDK_PATH` is only needed for the SDK's lwIP source; without it the `mqtt`, `neopixel` and `history` tests are skipped:
 
 ```sh
 host_test/run.sh              # all tests
 host_test/run.sh leds mqtt    # only these
 ```
 
-Run them after changing `LedStrings`, `MatrixAnimations`, `Mqtt`, `WebServer`, `NeoPixel` or the Weather publisher. `host_test/README.md` lists what each covers and how to add one. `stub/` stands in for the SDK, with time that only passes when a test moves it on.
+Run them after changing `LedStrings`, `MatrixAnimations`, `Mqtt`, `WebServer`, `NeoPixel`, the Weather publisher or `BcdClock`'s history. `host_test/README.md` lists what each covers and how to add one. `stub/` stands in for the SDK, with time that only passes when a test moves it on.
 
 `RP2350-Matrix` has its own test, which the script above also runs as `matrix`. `RP2350-Matrix/host_test/run.sh` builds and runs every check in `harness.cpp`; there is no option to run a single one. The script copies the sources into `host_test/build/` next to stubs for `matrix.hpp`, `QMI8658.h` and `i2c.h`, because quoted relative includes would otherwise find the real headers. A new source file needed by the tests must be added to both the `sources` list and the `g++` command in `run.sh`. Run it after changing orientation, gesture or display code: it mainly catches sign and axis errors.
 
