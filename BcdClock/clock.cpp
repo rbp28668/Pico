@@ -1,72 +1,79 @@
 #include "clock.hpp"
 
 Clock::Clock()
-: seconds(0), hasTime(false), deltaUs(1000000), ticksPerSec(1000000)
+: hasTime(false), t(0), _now(0), t0(0), ntp0(0), ticksPerSec(1000000), correction(0), correctionTicks(0), remainder(0)
 {
-    t0 = get_absolute_time();
 }
 
-void Clock::onNtp(time_t now, uint32_t fraction)
+void Clock::onNtp(uint64_t ntpUs)
 {
-    printf("== NTP received %d\n ", int(now));
- 
-    if(hasTime){
-        t = get_absolute_time();
-        uint64_t ntpUs = toUs(now, fraction);
+    absolute_time_t arrived = get_absolute_time();
 
-        printf("Previous NTP uS %llu\n", uS);
-        printf("NTP uS %llu\n", ntpUs);
-        
-        int64_t ntpDiff = ntpUs - uS;                       // Time difference between NTP calls in uS
-        int64_t timerDiff = absolute_time_diff_us(t0, t);   // Same time difference as recorded by pico timer.
-
-        printf("NTP dif uS %lld\n", ntpDiff);
-        printf("Timer dif uS %lld\n", timerDiff);
-        // Calculate number of timer ticks per second worth of NTP.
-        int tps = int(timerDiff * 1000000 / ntpDiff);
-        printf("TPS %d\n", tps);
-
-
-        // update ticksPerSec value (calibrate our own clock against NTP) but use recursive averaging
-        // so that this averages out jitter in the NTP value.
-        ticksPerSec = (ticksPerSec * 10 + tps) / 11;
-        printf("ticksPerSec %d\n", ticksPerSec);
-
-        // Nominally, update the count 
-        deltaUs = ticksPerSec;
-        
-        // Check time we report against ntp time (all in uS)
-        uint64_t nowUs = uint64_t(_now )* 1000000;
-        int diff = nowUs - ntpUs;   // +ve if we're ahead.
-        deltaUs += diff / 1000;     // pull back in over next 1000 seconds.
-                                    // If we're ahead want to make each "second"
-                                    // a little bit longer.
-  
-        printf("Diff uS %d\n", diff);
-        printf("Delta uS %d\n", deltaUs);
-
-        // Reset base times for next NTP slot.
-        this->seconds = now;
-        this->fraction = fraction;
-        this->t0 = t;
-        this->uS = ntpUs;
-
-    } else {
-        this->seconds = now;
-        this->fraction = fraction;
-        this->t0 = get_absolute_time();
-        this->uS = toUs(now,fraction);
-        this->hasTime = true;
-
-        this->t = t0;
-        this->_now = now;
+    if(!hasTime){
+        set(arrived, ntpUs);
+        return;
     }
 
+    measureCrystal(arrived, ntpUs);
+
+    // The time shown, including how far through the second it is.
+    int64_t shownUs = int64_t(_now + 1) * 1000000 - absolute_time_diff_us(arrived, t);
+    int64_t error = shownUs - int64_t(ntpUs);   // +ve if we're ahead.
+    printf("Clock is ahead by %lld uS, crystal %d ticks per second\n", (long long)error, int(ticksPerSec));
+
+    if(error > MAX_CORRECTION_US || error < -MAX_CORRECTION_US){
+        set(arrived, ntpUs);
+    } else {
+        // If we're ahead want to make each "second" a little bit longer.
+        correction = float(error) / CORRECTION_TICKS;
+        correctionTicks = CORRECTION_TICKS;
+    }
+}
+
+/// @brief Sets the time, rather than adjusting it gradually.
+void Clock::set(absolute_time_t arrived, uint64_t ntpUs)
+{
+    // As though the second before has just ended, so that the next tick starts
+    // this one, and it ends at the right moment.
+    _now = time_t(ntpUs / 1000000) - 1;
+    t = arrived - ntpUs % 1000000;
+    correctionTicks = 0;
+
+    t0 = arrived;
+    ntp0 = ntpUs;
+    hasTime = true;
+}
+
+/// @brief Updates ticksPerSec from the time since the last measurement.
+void Clock::measureCrystal(absolute_time_t arrived, uint64_t ntpUs)
+{
+    int64_t ntpDiff = ntpUs - ntp0;
+    if(ntpDiff < MIN_MEASURE_US) return;    // carry on measuring
+
+    int64_t timerDiff = absolute_time_diff_us(t0, arrived);
+    float difference = float(timerDiff - ntpDiff) * 1000000 / float(ntpDiff); // from 1000000
+
+    // Any more must be a change in the server's time or a very slow reply.
+    if(difference < MAX_CRYSTAL_ERROR && difference > -MAX_CRYSTAL_ERROR){
+        // Use recursive averaging so that this averages out jitter in the NTP value.
+        ticksPerSec += (1000000 + difference - ticksPerSec) / 11;
+    }
+
+    t0 = arrived;
+    ntp0 = ntpUs;
 }
 
 absolute_time_t Clock::tick()
 {
-    t = delayed_by_us(t, deltaUs);
+    float length = ticksPerSec - 1000000 + remainder;   // less 1000000 to keep the precision
+    if(correctionTicks > 0){
+        length += correction;
+        --correctionTicks;
+    }
+    int whole = int(length);
+    remainder = length - whole;
+
+    t = delayed_by_us(t, 1000000 + whole);
     ++ _now;
     return t;
 }

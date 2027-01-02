@@ -124,7 +124,6 @@ int main()
                     // struct tm *utc = gmtime(&now);
                     //  printf("GM Time: %02d/%02d/%04d %02d:%02d:%02d", utc->tm_mday, utc->tm_mon + 1, utc->tm_year + 1900,
                     //         utc->tm_hour, utc->tm_min, utc->tm_sec);
-                    //  printf(" (%d, %d)", ntpClock.tps(), ntpClock.dus());
                     //  printf("\n");
 
                     // Allow for British Summer Time.

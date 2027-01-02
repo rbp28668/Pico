@@ -26,8 +26,14 @@ inline absolute_time_t make_timeout_time_us(uint64_t us) { return now_us + us; }
 inline absolute_time_t make_timeout_time_ms(uint32_t ms) { return now_us + ms * 1000ull; }
 inline bool time_reached(absolute_time_t t) { return now_us >= t; }
 inline int64_t absolute_time_diff_us(absolute_time_t from, absolute_time_t to) { return (int64_t)(to - from); }
+inline absolute_time_t delayed_by_us(absolute_time_t t, uint64_t us) { return t + us; }
 inline void busy_wait_until(absolute_time_t t) { if (t > now_us) now_us = t; }
 inline void sleep_ms(uint32_t ms) { now_us += ms * 1000ull; }
+
+// Alarms never go off.
+typedef int32_t alarm_id_t;
+inline alarm_id_t add_alarm_in_ms(uint32_t, int64_t (*)(alarm_id_t, void*), void*, bool) { return 1; }
+inline bool cancel_alarm(alarm_id_t) { return true; }
 
 // Newlib has this but glibc doesn't.
 inline char* itoa(int value, char* buffer, int) { sprintf(buffer, "%d", value); return buffer; }
