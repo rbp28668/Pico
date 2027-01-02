@@ -8,7 +8,7 @@ host_test/run.sh            # everything
 host_test/run.sh wifi leds  # only these
 ```
 
-This needs a host `g++`. `mqtt`, `neopixel`, `clock` and `history` also use the lwIP source in the
+This needs a host `g++`. `mqtt`, `home_assistant`, `neopixel`, `clock` and `history` also use the lwIP source in the
 Pico SDK, and are skipped if `PICO_SDK_PATH` isn't set. Nothing is left behind
 in the repository, except for the build directory of the `RP2350-Matrix` test.
 The script exits non-zero if anything fails, or if a test asked for by name
@@ -23,6 +23,7 @@ can't be run.
 | `clock` | `BcdClock` keeping time from NTP, with crystal error, network delay, lost replies and no internet |
 | `history` | `BcdClock`'s movement history, up to the data sent to its web page |
 | `mqtt` | `MqttClient` and Weather's publishing, using the real lwIP and a small broker in the test |
+| `home_assistant` | The Home Assistant classes and `BcdClock`'s lights and sensors, from MQTT messages to the data sent to the LEDs |
 | `matrix` | Runs `RP2350-Matrix/host_test`, which tests that project's own displays |
 
 The code is compiled as it is, with the SDK replaced by `stub/`. Time there only

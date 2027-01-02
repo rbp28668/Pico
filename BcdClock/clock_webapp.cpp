@@ -1,9 +1,11 @@
 #include "clock_webapp.hpp"
 #include "display.hpp"
 #include "tick.hpp"
+#include "home_control.hpp"
 
 extern BcdDisplay display;
 extern Tick ticker;
+extern HomeControl home;
 
 bool ClockWebapp::matches(const char *verb, const char *path)
 {
@@ -79,11 +81,11 @@ void ClockWebapp::process(HttpRequest &request, HttpResponse &response)
     }
     else if (strncmp(request.path(), "/notify1", 8) == 0)
     {
-        display.setNotify1(rgb);
+        home.setNotify1(rgb);
     }
     else if (strncmp(request.path(), "/notify2", 8) == 0)
     {
-        display.setNotify2(rgb);
+        home.setNotify2(rgb);
     }
     else if (strncmp(request.path(), "/autobright", 11) == 0)
     {

@@ -16,7 +16,12 @@ set(CMAKE_CXX_STANDARD 17)
 add_compile_definitions( 
         PICO_WIFI_SSID="$ENV{WIFI_SSID}" 
         PICO_WIFI_PASSWORD="$ENV{WIFI_PASSWORD}" 
+        # The name on the network, and in Home Assistant. Each clock needs its own.
         CYW43_HOST_NAME="bcd-clock"
+        # Optional: Home Assistant is only used if MQTT_HOST is set
+        CLOCK_MQTT_HOST="$ENV{MQTT_HOST}"
+        CLOCK_MQTT_USER="$ENV{MQTT_USER}"
+        CLOCK_MQTT_PASSWORD="$ENV{MQTT_PASSWORD}"
 )
 
 # Initialize the SDK
@@ -41,6 +46,8 @@ bst.cpp
 ../LedStrings/neopixels.cpp
 ../PicoHardware/dma.cpp
 ../Mqtt/mqtt.cpp
+../Mqtt/home_assistant.cpp
+home_control.cpp
 history.cpp
 history_webapp.cpp
 ../WebServer/wifi.cpp

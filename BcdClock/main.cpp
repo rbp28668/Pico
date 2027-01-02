@@ -14,6 +14,7 @@ extern "C"
 #include "ntp_client.hpp"
 #include "clock.hpp"
 #include "display.hpp"
+#include "home_control.hpp"
 #include "bst.hpp"
 #include "tick.hpp"
 #include "rcwl0516.hpp"
@@ -33,6 +34,7 @@ AdcWebapp adcPage;
 Clock ntpClock;
 NtpClient ntp(&ntpClock);
 BcdDisplay display;
+HomeControl home(display, CYW43_HOST_NAME, "BCD Clock");
 Tick ticker;
 RCWL0516 movementSensor;
 History history;
@@ -97,6 +99,11 @@ int main()
                 mdns_resp_add_netif(netif_default, CYW43_HOST_NAME);
                 mdns_resp_announce(netif_default); // I'm here!
 
+                if (*CLOCK_MQTT_HOST)
+                {
+                    home.begin(CLOCK_MQTT_HOST, CLOCK_MQTT_USER, CLOCK_MQTT_PASSWORD);
+                }
+
                 int ntpDelay = 0;
                 while (true)
                 {
@@ -115,10 +122,11 @@ int main()
                     ticker.soundTick();
 
                     bool active = movementSensor.test();
-                    // display.setNotify1(active ? 0xFF0000 : 0x00FF00);
+                    // home.setNotify1(active ? 0xFF0000 : 0x00FF00);
 
                     uint16_t light = adc.read();
                     display.setLightLevel(light);
+                    home.setSensors(active, light);
 
                     time_t now = ntpClock.now();
                     // struct tm *utc = gmtime(&now);
@@ -148,6 +156,7 @@ int main()
                     {
                         cyw43_arch_wait_for_work_until(next);
                         cyw43_arch_poll();
+                        home.run();
                     } while (absolute_time_diff_us(get_absolute_time(), next) > 0);
                 }
             }
