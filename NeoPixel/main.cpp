@@ -1,6 +1,7 @@
 
 extern "C" {
 #include <cyw43.h>
+#include "lwip/apps/mdns.h"
 }
 #include "pico/multicore.h"
 #include "../WebServer/wifi.hpp"
@@ -42,6 +43,9 @@ int main() {
   
     const char* ssid = PICO_WIFI_SSID;
     const char* password = PICO_WIFI_PASSWORD;
+
+    mdns_resp_init();
+
     while(true) {
         if(station.connect(ssid, password, 30000)) {
 
@@ -51,9 +55,15 @@ int main() {
 
             TcpServer server(&webserver);
             if(server.open(80)){
+                // So that it can be found as <host name>.local
+                mdns_resp_add_netif(netif_default, CYW43_HOST_NAME);
+                mdns_resp_announce(netif_default);
+
                 while(true) {
                     cyw43_arch_poll();
-                    station.run();
+                    if(station.run()) {
+                        mdns_resp_announce(netif_default); // back again
+                    }
                 }
             }
             server.close();

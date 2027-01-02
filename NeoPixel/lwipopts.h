@@ -47,10 +47,18 @@
 #define LWIP_TCP                    1
 #define LWIP_UDP                    1
 #define LWIP_DNS                    1
+#define LWIP_MDNS_RESPONDER         1
+#define LWIP_IGMP                   1 // needed by mDNS
+#define LWIP_NUM_NETIF_CLIENT_DATA  1 // needed by mDNS
 #define LWIP_TCP_KEEPALIVE          1
 #define LWIP_NETIF_TX_SINGLE_PBUF   1
 #define DHCP_DOES_ARP_CHECK         0
 #define LWIP_DHCP_DOES_ACD_CHECK    0
+
+// Timers used by mDNS, as lwIP panics if it runs out: 1 for announcing, 3 to limit
+// how often it replies, 2 for delayed replies and 4 for long queries sent in parts.
+#define LWIP_MDNS_ST                10
+#define MEMP_NUM_SYS_TIMEOUT        (LWIP_NUM_SYS_TIMEOUT_INTERNAL + LWIP_MDNS_ST)
 
 #ifndef NDEBUG
 #define LWIP_DEBUG                  1

@@ -45,7 +45,8 @@ supply: to run it from USB, reduce CURRENT_LIMIT_MA in animation_action.hpp to a
 The built in patterns don't have this limit.
 
 ## Misc
-This uses DHCP to find an address and listens on port 80.
+This uses DHCP to find an address and listens on port 80. It can be found by name using mDNS, at http://neopixel.local/
+The name is set by CYW43_HOST_NAME in CMakeLists.txt: give each board its own if there is more than one on the network.
 
 Note that WIFI_SSID and WIFI_PASSWORD need to be defined for this to build properly.
 
