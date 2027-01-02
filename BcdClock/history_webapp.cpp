@@ -21,7 +21,7 @@ static const char *page =
     "<label for=lastMin>Last Minute</label>\n"
     "<canvas id=lastMin> </canvas>\n"
     "</div>\n"
-    "<h2>Previous 24hrs</h2>\n"
+    "<h2>Last 24 Hours</h2>\n"
     "<div class=grid>\n"
     "<label for=hour0>00:00</label> <canvas id=hour0> </canvas>\n"
     "<label for=hour1>01:00</label><canvas id=hour1> </canvas>\n"

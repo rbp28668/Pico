@@ -112,6 +112,7 @@ void NtpClient::request()
     uint8_t *req = (uint8_t *)p->payload;
     memset(req, 0, NTP_MSG_LEN);
     req[0] = 0x1b;
+    requestTime = get_absolute_time();
     udp_sendto(ntp_pcb, p, &ntp_server_address, NTP_PORT);
     pbuf_free(p);
     cyw43_arch_lwip_end();
@@ -208,6 +209,13 @@ void NtpClient::onNtpReceived(struct udp_pcb *pcb, struct pbuf *p, const ip_addr
     uint8_t mode = pbuf_get_at(p, 0) & 0x7;
     uint8_t stratum = pbuf_get_at(p, 1);
 
+    // Ignore anything not asked for, such as a second copy of a reply
+    if (state != State::WAIT_NTP)
+    {
+        pbuf_free(p);
+        return;
+    }
+
     // Check the result
     if (ip_addr_cmp(addr, &ntp_server_address) && port == NTP_PORT && p->tot_len == NTP_MSG_LEN &&
         mode == 0x4 && stratum != 0)
@@ -223,9 +231,12 @@ void NtpClient::onNtpReceived(struct udp_pcb *pcb, struct pbuf *p, const ip_addr
 
         // NTP epoch is 1900 whereas time_t uses 1970.
         uint32_t seconds_since_1970 = seconds_since_1900 - NTP_DELTA;
-        time_t epoch = seconds_since_1970;
+        uint64_t sentUs = uint64_t(seconds_since_1970) * 1000000 + ((uint64_t(fraction) * 1000000) >> 32);
 
-        pCallback->onNtp(epoch, fraction);
+        // Assume the reply took half of the time since the request.
+        int64_t roundTripUs = absolute_time_diff_us(requestTime, get_absolute_time());
+
+        pCallback->onNtp(sentUs + roundTripUs / 2);
         state = State::IDLE;
     }
     else

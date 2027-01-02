@@ -115,7 +115,6 @@ int main()
                     ticker.soundTick();
 
                     bool active = movementSensor.test();
-                    history.add(active);
                     // display.setNotify1(active ? 0xFF0000 : 0x00FF00);
 
                     uint16_t light = adc.read();
@@ -125,12 +124,13 @@ int main()
                     // struct tm *utc = gmtime(&now);
                     //  printf("GM Time: %02d/%02d/%04d %02d:%02d:%02d", utc->tm_mday, utc->tm_mon + 1, utc->tm_year + 1900,
                     //         utc->tm_hour, utc->tm_min, utc->tm_sec);
-                    //  printf(" (%d, %d)", ntpClock.tps(), ntpClock.dus());
                     //  printf("\n");
 
                     // Allow for British Summer Time.
                     int offset = BST::offset(now);
                     now = now + offset;
+
+                    history.add(active, ntpClock.isSet() ? now : 0);
 
                     display.update(now);
                     ++ntpDelay;

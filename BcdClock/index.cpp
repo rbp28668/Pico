@@ -45,6 +45,7 @@ static const char *page =
 "<input id=autoBrightness type=checkbox onchange=setAutoBrightness(this.checked)>\n"
 "</div>\n"
 "</fieldset>\n"
+"<p><a href=/history>Movement history</a></p>\n"
 "</body>\n"
 "</html>"
 ;

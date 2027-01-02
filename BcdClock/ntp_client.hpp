@@ -24,7 +24,9 @@ class NtpClient {
 
 
     struct Callback {
-        virtual void onNtp(time_t now, uint32_t fraction) = 0;
+        /// @param ntpUs is the time now (UTC) in microseconds since 1970, allowing
+        /// for the time the reply took to arrive.
+        virtual void onNtp(uint64_t ntpUs) = 0;
     };
 
     static constexpr const char* DEFAULT_SERVER = "pool.ntp.org";
@@ -40,6 +42,7 @@ class NtpClient {
     Callback* pCallback;
 
     alarm_id_t dns_alarm_id;
+    absolute_time_t requestTime;    // when the last request was sent
 
     static void dns_found(const char *hostname, const ip_addr_t *ipaddr, void *arg);
     static int64_t dns_timeout(alarm_id_t id, void *user_data);
